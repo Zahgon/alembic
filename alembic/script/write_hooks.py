@@ -37,7 +37,8 @@ def register(name: str) -> Callable:
     """
 
     def decorate(fn):
-        pass
+        _registry[name] = fn
+        return fn
 
     return decorate
 
@@ -59,16 +60,12 @@ def _invoke(
     try:
         hook = _registry[name]
     except KeyError as ke:
-        raise util.CommandError(
-            f"No formatter with name '{name}' registered"
-        ) from ke
+        raise util.CommandError(f"No formatter with name '{name}' registered") from ke
     else:
         return hook(revision_path, options)
 
 
-def _run_hooks(
-    path: str | os.PathLike[str], hooks: list[PostWriteHookConfig]
-) -> None:
+def _run_hooks(path: str | os.PathLike[str], hooks: list[PostWriteHookConfig]) -> None:
     """Invoke hooks for a generated revision."""
 
     for hook in hooks:
@@ -81,9 +78,7 @@ def _run_hooks(
                 f"for post write hook {name!r}"
             ) from ke
         else:
-            with util.status(
-                f"Running post write hook {name!r}", newline=True
-            ):
+            with util.status(f"Running post write hook {name!r}", newline=True):
                 _invoke(type_, path, hook)
 
 

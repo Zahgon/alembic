@@ -225,15 +225,14 @@ class AbstractOperations(util.ModuleClsProxy):
         """
 
         def decorate(fn: _C) -> _C:
-            pass
+            cls._to_impl.dispatch_for(op_cls, replace=replace)(fn)
+            return fn
 
         return decorate
 
     @classmethod
     @contextmanager
-    def context(
-        cls, migration_context: MigrationContext
-    ) -> Iterator[Operations]:
+    def context(cls, migration_context: MigrationContext) -> Iterator[Operations]:
         op = Operations(migration_context)
         op._install_proxy()
         yield op
@@ -430,9 +429,7 @@ class AbstractOperations(util.ModuleClsProxy):
         this :class:`.Operations` instance.
 
         """
-        fn = self._to_impl.dispatch(
-            operation, self.migration_context.impl.__dialect__
-        )
+        fn = self._to_impl.dispatch(operation, self.migration_context.impl.__dialect__)
         return fn(self, operation)
 
     def f(self, name: str) -> conv:
@@ -757,14 +754,10 @@ class Operations(AbstractOperations):
             *,
             nullable: Optional[bool] = None,
             comment: Union[str, Literal[False], None] = False,
-            server_default: Union[
-                _ServerDefaultType, None, Literal[False]
-            ] = False,
+            server_default: Union[_ServerDefaultType, None, Literal[False]] = False,
             new_column_name: Optional[str] = None,
             type_: Union[TypeEngine[Any], Type[TypeEngine[Any]], None] = None,
-            existing_type: Union[
-                TypeEngine[Any], Type[TypeEngine[Any]], None
-            ] = None,
+            existing_type: Union[TypeEngine[Any], Type[TypeEngine[Any]], None] = None,
             existing_server_default: Union[
                 _ServerDefaultType, None, Literal[False]
             ] = False,
@@ -1692,8 +1685,7 @@ class BatchOperations(AbstractOperations):
 
     def _noop(self, operation: Any) -> NoReturn:
         raise NotImplementedError(
-            "The %s method does not apply to a batch table alter operation."
-            % operation
+            "The %s method does not apply to a batch table alter operation." % operation
         )
 
     if TYPE_CHECKING:
@@ -1727,14 +1719,10 @@ class BatchOperations(AbstractOperations):
             *,
             nullable: Optional[bool] = None,
             comment: Union[str, Literal[False], None] = False,
-            server_default: Union[
-                _ServerDefaultType, None, Literal[False]
-            ] = False,
+            server_default: Union[_ServerDefaultType, None, Literal[False]] = False,
             new_column_name: Optional[str] = None,
             type_: Union[TypeEngine[Any], Type[TypeEngine[Any]], None] = None,
-            existing_type: Union[
-                TypeEngine[Any], Type[TypeEngine[Any]], None
-            ] = None,
+            existing_type: Union[TypeEngine[Any], Type[TypeEngine[Any]], None] = None,
             existing_server_default: Union[
                 _ServerDefaultType, None, Literal[False]
             ] = False,
@@ -1841,9 +1829,7 @@ class BatchOperations(AbstractOperations):
             """  # noqa: E501
             ...
 
-        def create_index(
-            self, index_name: str, columns: List[str], **kw: Any
-        ) -> None:
+        def create_index(self, index_name: str, columns: List[str], **kw: Any) -> None:
             """Issue a "create index" instruction using the
             current batch migration context.
 
@@ -1943,9 +1929,7 @@ class BatchOperations(AbstractOperations):
             """  # noqa: E501
             ...
 
-        def drop_table_comment(
-            self, *, existing_comment: Optional[str] = None
-        ) -> None:
+        def drop_table_comment(self, *, existing_comment: Optional[str] = None) -> None:
             """Issue a "drop table comment" operation to
             remove an existing comment set on a table using the current
             batch operations context.

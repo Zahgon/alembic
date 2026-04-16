@@ -101,11 +101,10 @@ class AddConstraintOp(MigrateOperation):
         raise NotImplementedError()
 
     @classmethod
-    def register_add_constraint(
-        cls, type_: str
-    ) -> Callable[[Type[_AC]], Type[_AC]]:
+    def register_add_constraint(cls, type_: str) -> Callable[[Type[_AC]], Type[_AC]]:
         def go(klass: Type[_AC]) -> Type[_AC]:
-            pass
+            cls.add_constraint_ops.dispatch_for(type_)(klass.from_constraint)
+            return klass
 
         return go
 
@@ -192,8 +191,7 @@ class DropConstraintOp(MigrateOperation):
             return constraint
         else:
             raise ValueError(
-                "constraint cannot be produced; "
-                "original constraint is not present"
+                "constraint cannot be produced; original constraint is not present"
             )
 
     @classmethod
@@ -255,9 +253,7 @@ class DropConstraintOp(MigrateOperation):
 
 
 @Operations.register_operation("create_primary_key")
-@BatchOperations.register_operation(
-    "create_primary_key", "batch_create_primary_key"
-)
+@BatchOperations.register_operation("create_primary_key", "batch_create_primary_key")
 @AddConstraintOp.register_add_constraint("primary_key_constraint")
 class CreatePrimaryKeyOp(AddConstraintOp):
     """Represent a create primary key operation."""
@@ -397,9 +393,7 @@ class CreateUniqueConstraintOp(AddConstraintOp):
         self.kw = kw
 
     @classmethod
-    def from_constraint(
-        cls, constraint: Constraint
-    ) -> CreateUniqueConstraintOp:
+    def from_constraint(cls, constraint: Constraint) -> CreateUniqueConstraintOp:
         constraint_table = sqla_compat._table_for_constraint(constraint)
 
         uq_constraint = cast("UniqueConstraint", constraint)
@@ -503,9 +497,7 @@ class CreateUniqueConstraintOp(AddConstraintOp):
 
 
 @Operations.register_operation("create_foreign_key")
-@BatchOperations.register_operation(
-    "create_foreign_key", "batch_create_foreign_key"
-)
+@BatchOperations.register_operation("create_foreign_key", "batch_create_foreign_key")
 @AddConstraintOp.register_add_constraint("foreign_key_constraint")
 class CreateForeignKeyOp(AddConstraintOp):
     """Represent a create foreign key constraint operation."""
@@ -725,9 +717,7 @@ class CreateCheckConstraintOp(AddConstraintOp):
         self.kw = kw
 
     @classmethod
-    def from_constraint(
-        cls, constraint: Constraint
-    ) -> CreateCheckConstraintOp:
+    def from_constraint(cls, constraint: Constraint) -> CreateCheckConstraintOp:
         constraint_table = sqla_compat._table_for_constraint(constraint)
 
         ck_constraint = cast("CheckConstraint", constraint)
@@ -868,9 +858,7 @@ class CreateIndexOp(MigrateOperation):
             **index.kwargs,
         )
 
-    def to_index(
-        self, migration_context: Optional[MigrationContext] = None
-    ) -> Index:
+    def to_index(self, migration_context: Optional[MigrationContext] = None) -> Index:
         schema_obj = schemaobj.SchemaObjects(migration_context)
 
         idx = schema_obj.index(
@@ -1013,9 +1001,7 @@ class DropIndexOp(MigrateOperation):
             **index.kwargs,
         )
 
-    def to_index(
-        self, migration_context: Optional[MigrationContext] = None
-    ) -> Index:
+    def to_index(self, migration_context: Optional[MigrationContext] = None) -> Index:
         schema_obj = schemaobj.SchemaObjects(migration_context)
 
         # need a dummy column name here since SQLAlchemy
@@ -1142,9 +1128,7 @@ class CreateTableOp(MigrateOperation):
             **table.kwargs,
         )
 
-    def to_table(
-        self, migration_context: Optional[MigrationContext] = None
-    ) -> Table:
+    def to_table(self, migration_context: Optional[MigrationContext] = None) -> Table:
         schema_obj = schemaobj.SchemaObjects(migration_context)
 
         return schema_obj.table(
@@ -1298,9 +1282,7 @@ class DropTableOp(MigrateOperation):
             ),
         )
 
-    def to_table(
-        self, migration_context: Optional[MigrationContext] = None
-    ) -> Table:
+    def to_table(self, migration_context: Optional[MigrationContext] = None) -> Table:
         if self._reverse:
             cols_and_constraints = self._reverse.columns
         else:
@@ -1499,9 +1481,7 @@ class CreateTableCommentOp(AlterTableOp):
                 schema=self.schema,
             )
 
-    def to_table(
-        self, migration_context: Optional[MigrationContext] = None
-    ) -> Table:
+    def to_table(self, migration_context: Optional[MigrationContext] = None) -> Table:
         schema_obj = schemaobj.SchemaObjects(migration_context)
 
         return schema_obj.table(
@@ -1513,9 +1493,7 @@ class CreateTableCommentOp(AlterTableOp):
 
 
 @Operations.register_operation("drop_table_comment")
-@BatchOperations.register_operation(
-    "drop_table_comment", "batch_drop_table_comment"
-)
+@BatchOperations.register_operation("drop_table_comment", "batch_drop_table_comment")
 class DropTableCommentOp(AlterTableOp):
     """Represent an operation to remove the comment from a table."""
 
@@ -1578,9 +1556,7 @@ class DropTableCommentOp(AlterTableOp):
             self.table_name, self.existing_comment, schema=self.schema
         )
 
-    def to_table(
-        self, migration_context: Optional[MigrationContext] = None
-    ) -> Table:
+    def to_table(self, migration_context: Optional[MigrationContext] = None) -> Table:
         schema_obj = schemaobj.SchemaObjects(migration_context)
 
         return schema_obj.table(self.table_name, schema=self.schema)
@@ -1639,9 +1615,7 @@ class AlterColumnOp(AlterTableOp):
                     cname,
                     {
                         "existing_nullable": self.existing_nullable,
-                        "existing_server_default": (
-                            self.existing_server_default
-                        ),
+                        "existing_server_default": (self.existing_server_default),
                         "existing_comment": self.existing_comment,
                     },
                     self.existing_type,
@@ -1658,9 +1632,7 @@ class AlterColumnOp(AlterTableOp):
                     cname,
                     {
                         "existing_type": self.existing_type,
-                        "existing_server_default": (
-                            self.existing_server_default
-                        ),
+                        "existing_server_default": (self.existing_server_default),
                         "existing_comment": self.existing_comment,
                     },
                     self.existing_nullable,
@@ -1695,9 +1667,7 @@ class AlterColumnOp(AlterTableOp):
                     {
                         "existing_nullable": self.existing_nullable,
                         "existing_type": self.existing_type,
-                        "existing_server_default": (
-                            self.existing_server_default
-                        ),
+                        "existing_server_default": (self.existing_server_default),
                     },
                     self.existing_comment,
                     self.modify_comment,
@@ -1762,14 +1732,10 @@ class AlterColumnOp(AlterTableOp):
         *,
         nullable: Optional[bool] = None,
         comment: Optional[Union[str, Literal[False]]] = False,
-        server_default: Union[
-            _ServerDefaultType, None, Literal[False]
-        ] = False,
+        server_default: Union[_ServerDefaultType, None, Literal[False]] = False,
         new_column_name: Optional[str] = None,
         type_: Optional[Union[TypeEngine[Any], Type[TypeEngine[Any]]]] = None,
-        existing_type: Optional[
-            Union[TypeEngine[Any], Type[TypeEngine[Any]]]
-        ] = None,
+        existing_type: Optional[Union[TypeEngine[Any], Type[TypeEngine[Any]]]] = None,
         existing_server_default: Union[
             _ServerDefaultType, None, Literal[False]
         ] = False,
@@ -1887,14 +1853,10 @@ class AlterColumnOp(AlterTableOp):
         *,
         nullable: Optional[bool] = None,
         comment: Optional[Union[str, Literal[False]]] = False,
-        server_default: Union[
-            _ServerDefaultType, None, Literal[False]
-        ] = False,
+        server_default: Union[_ServerDefaultType, None, Literal[False]] = False,
         new_column_name: Optional[str] = None,
         type_: Optional[Union[TypeEngine[Any], Type[TypeEngine[Any]]]] = None,
-        existing_type: Optional[
-            Union[TypeEngine[Any], Type[TypeEngine[Any]]]
-        ] = None,
+        existing_type: Optional[Union[TypeEngine[Any], Type[TypeEngine[Any]]]] = None,
         existing_server_default: Union[
             _ServerDefaultType, None, Literal[False]
         ] = False,
@@ -2193,8 +2155,7 @@ class DropColumnOp(AlterTableOp):
     def reverse(self) -> AddColumnOp:
         if self._reverse is None:
             raise ValueError(
-                "operation is not reversible; "
-                "original column is not present"
+                "operation is not reversible; original column is not present"
             )
 
         op = AddColumnOp.from_column_and_tablename(
@@ -2553,9 +2514,7 @@ class OpContainer(MigrateOperation):
         return list(OpContainer._ops_as_diffs(self))
 
     @classmethod
-    def _ops_as_diffs(
-        cls, migrations: OpContainer
-    ) -> Iterator[Tuple[Any, ...]]:
+    def _ops_as_diffs(cls, migrations: OpContainer) -> Iterator[Tuple[Any, ...]]:
         for op in migrations.ops:
             if hasattr(op, "ops"):
                 yield from cls._ops_as_diffs(cast("OpContainer", op))
@@ -2604,9 +2563,7 @@ class UpgradeOps(OpContainer):
         self.upgrade_token = upgrade_token
 
     def reverse_into(self, downgrade_ops: DowngradeOps) -> DowngradeOps:
-        downgrade_ops.ops[:] = list(
-            reversed([op.reverse() for op in self.ops])
-        )
+        downgrade_ops.ops[:] = list(reversed([op.reverse() for op in self.ops]))
         return downgrade_ops
 
     def reverse(self) -> DowngradeOps:
@@ -2632,9 +2589,7 @@ class DowngradeOps(OpContainer):
         self.downgrade_token = downgrade_token
 
     def reverse(self) -> UpgradeOps:
-        return UpgradeOps(
-            ops=list(reversed([op.reverse() for op in self.ops]))
-        )
+        return UpgradeOps(ops=list(reversed([op.reverse() for op in self.ops])))
 
 
 class MigrationScript(MigrateOperation):
@@ -2703,9 +2658,7 @@ class MigrationScript(MigrateOperation):
         pass
 
     @upgrade_ops.setter
-    def upgrade_ops(
-        self, upgrade_ops: Union[UpgradeOps, List[UpgradeOps]]
-    ) -> None:
+    def upgrade_ops(self, upgrade_ops: Union[UpgradeOps, List[UpgradeOps]]) -> None:
         pass
 
     @property

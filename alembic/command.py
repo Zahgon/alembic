@@ -133,7 +133,6 @@ def init(
                 with open(toml_path, "rb") as f:
                     toml_data = compat.tomllib.load(f)
                     if "tool" in toml_data and "alembic" in toml_data["tool"]:
-
                         util.msg(
                             f"File {toml_path} already exists "
                             "and already has a [tool.alembic] section, "
@@ -261,9 +260,7 @@ def revision(
         process_revision_directives=process_revision_directives,
     )
 
-    environment = util.asbool(
-        config.get_alembic_option("revision_environment")
-    )
+    environment = util.asbool(config.get_alembic_option("revision_environment"))
 
     if autogenerate:
         environment = True
@@ -274,12 +271,14 @@ def revision(
             )
 
         def retrieve_migrations(rev, context):
-            pass
+            revision_context.run_autogenerate(rev, context)
+            return []
 
     elif environment:
 
         def retrieve_migrations(rev, context):
-            pass
+            revision_context.run_no_autogenerate(rev, context)
+            return []
 
     elif sql:
         raise util.CommandError(
@@ -459,9 +458,7 @@ def branches(config: Config, verbose: bool = False) -> None:
     pass
 
 
-def current(
-    config: Config, check_heads: bool = False, verbose: bool = False
-) -> None:
+def current(config: Config, check_heads: bool = False, verbose: bool = False) -> None:
     """Display the current revision for a database.
 
     :param config: a :class:`.Config` instance.
