@@ -43,24 +43,7 @@ def flag_combinations(*combinations):
         )
 
     """
-    from sqlalchemy.testing import config
-
-    keys = set()
-
-    for d in combinations:
-        keys.update(d)
-
-    keys = sorted(keys)
-
-    return config.combinations(
-        *[
-            ("_".join(k for k in keys if d.get(k, False)),)
-            + tuple(d.get(k, False) for k in keys)
-            for d in combinations
-        ],
-        id_="i" + ("a" * len(keys)),
-        argnames=",".join(keys),
-    )
+    pass
 
 
 def resolve_lambda(__fn, **kw):
@@ -82,27 +65,7 @@ def resolve_lambda(__fn, **kw):
 
 def metadata_fixture(ddl="function"):
     """Provide MetaData for a pytest fixture."""
-
-    from sqlalchemy.testing import config
-    from . import fixture_functions
-
-    def decorate(fn):
-        def run_ddl(self):
-            from sqlalchemy import schema
-
-            metadata = self.metadata = schema.MetaData()
-            try:
-                result = fn(self, metadata)
-                metadata.create_all(config.db)
-                # TODO:
-                # somehow get a per-function dml erase fixture here
-                yield result
-            finally:
-                metadata.drop_all(config.db)
-
-        return fixture_functions.fixture(scope=ddl)(run_ddl)
-
-    return decorate
+    pass
 
 
 def _safe_int(value: str) -> Union[int, str]:

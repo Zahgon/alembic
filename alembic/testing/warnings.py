@@ -13,19 +13,4 @@ from sqlalchemy import exc as sa_exc
 
 def setup_filters():
     """Set global warning behavior for the test suite."""
-
-    warnings.resetwarnings()
-
-    warnings.filterwarnings("error", category=sa_exc.SADeprecationWarning)
-    warnings.filterwarnings("error", category=sa_exc.SAWarning)
-
-    # some selected deprecations...
-    warnings.filterwarnings("error", category=DeprecationWarning)
-    try:
-        import pytest
-    except ImportError:
-        pass
-    else:
-        warnings.filterwarnings(
-            "once", category=pytest.PytestDeprecationWarning
-        )
+    pass

@@ -37,8 +37,7 @@ def register(name: str) -> Callable:
     """
 
     def decorate(fn):
-        _registry[name] = fn
-        return fn
+        pass
 
     return decorate
 
@@ -97,40 +96,17 @@ def _parse_cmdline_options(cmdline_options_str: str, path: str) -> list[str]:
     If the revision script token doesn't occur in the options string, it is
     automatically prepended.
     """
-    if REVISION_SCRIPT_TOKEN not in cmdline_options_str:
-        cmdline_options_str = REVISION_SCRIPT_TOKEN + " " + cmdline_options_str
-    cmdline_options_list = shlex.split(
-        cmdline_options_str, posix=compat.is_posix
-    )
-    cmdline_options_list = [
-        option.replace(REVISION_SCRIPT_TOKEN, path)
-        for option in cmdline_options_list
-    ]
-    return cmdline_options_list
+    pass
 
 
 def _get_required_option(options: dict, name: str) -> str:
-    try:
-        return options[name]
-    except KeyError as ke:
-        raise util.CommandError(
-            f"Key {options['_hook_name']}.{name} is required for post "
-            f"write hook {options['_hook_name']!r}"
-        ) from ke
+    pass
 
 
 def _run_hook(
     path: str, options: dict, ignore_output: bool, command: list[str]
 ) -> None:
-    cwd: str | None = options.get("cwd", None)
-    cmdline_options_str = options.get("options", "")
-    cmdline_options_list = _parse_cmdline_options(cmdline_options_str, path)
-
-    kw: dict[str, Any] = {}
-    if ignore_output:
-        kw["stdout"] = kw["stderr"] = subprocess.DEVNULL
-
-    subprocess.run([*command, *cmdline_options_list], cwd=cwd, **kw)
+    pass
 
 
 @register("console_scripts")
@@ -140,42 +116,14 @@ def console_scripts(
     ignore_output: bool = False,
     verify_version: tuple[int, ...] | None = None,
 ) -> None:
-    entrypoint_name = _get_required_option(options, "entrypoint")
-    for entry in compat.importlib_metadata_get("console_scripts"):
-        if entry.name == entrypoint_name:
-            impl: Any = entry
-            break
-    else:
-        raise util.CommandError(
-            f"Could not find entrypoint console_scripts.{entrypoint_name}"
-        )
-
-    if verify_version:
-        pyscript = (
-            f"import {impl.module}; "
-            f"assert tuple(int(x) for x in {impl.module}.__version__.split('.')) >= {verify_version}, "  # noqa: E501
-            f"'need exactly version {verify_version} of {impl.name}'; "
-            f"{impl.module}.{impl.attr}()"
-        )
-    else:
-        pyscript = f"import {impl.module}; {impl.module}.{impl.attr}()"
-
-    command = [sys.executable, "-c", pyscript]
-    _run_hook(path, options, ignore_output, command)
+    pass
 
 
 @register("exec")
 def exec_(path: str, options: dict, ignore_output: bool = False) -> None:
-    executable = _get_required_option(options, "executable")
-    _run_hook(path, options, ignore_output, command=[executable])
+    pass
 
 
 @register("module")
 def module(path: str, options: dict, ignore_output: bool = False) -> None:
-    module_name = _get_required_option(options, "module")
-
-    if importlib.util.find_spec(module_name) is None:
-        raise util.CommandError(f"Could not find module {module_name}")
-
-    command = [sys.executable, "-m", module_name]
-    _run_hook(path, options, ignore_output, command)
+    pass

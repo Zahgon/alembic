@@ -407,18 +407,11 @@ class AutogenContext:
 
     @util.memoized_property
     def inspector(self) -> Inspector:
-        if self.connection is None:
-            raise TypeError(
-                "can't return inspector as this "
-                "AutogenContext has no database connection"
-            )
-        return inspect(self.connection)
+        pass
 
     @contextlib.contextmanager
     def _within_batch(self) -> Iterator[None]:
-        self._has_batch = True
-        yield
-        self._has_batch = False
+        pass
 
     def run_name_filters(
         self,
@@ -494,10 +487,7 @@ class AutogenContext:
         sequence.  It does **not** collate the sorted tables collections.
 
         """
-        result = []
-        for m in util.to_list(self.metadata):
-            result.extend(m.sorted_tables)
-        return result
+        pass
 
     @util.memoized_property
     def table_key_to_table(self) -> Dict[str, Table]:
@@ -511,18 +501,7 @@ class AutogenContext:
         objects contain the same table key, an exception is raised.
 
         """
-        result: Dict[str, Table] = {}
-        for m in util.to_list(self.metadata):
-            intersect = set(result).intersection(set(m.tables))
-            if intersect:
-                raise ValueError(
-                    "Duplicate table keys across multiple "
-                    "MetaData objects: %s"
-                    % (", ".join('"%s"' % key for key in sorted(intersect)))
-                )
-
-            result.update(m.tables)
-        return result
+        pass
 
 
 class RevisionContext:
@@ -648,19 +627,7 @@ class RevisionContext:
             migration_script._needs_render = True
 
     def _default_revision(self) -> MigrationScript:
-        command_args: Dict[str, Any] = self.command_args
-        op = ops.MigrationScript(
-            rev_id=command_args["rev_id"] or util.rev_id(),
-            message=command_args["message"],
-            upgrade_ops=ops.UpgradeOps([]),
-            downgrade_ops=ops.DowngradeOps([]),
-            head=command_args["head"],
-            splice=command_args["splice"],
-            branch_label=command_args["branch_label"],
-            version_path=command_args["version_path"],
-            depends_on=command_args["depends_on"],
-        )
-        return op
+        pass
 
     def generate_scripts(self) -> Iterator[Optional[Script]]:
         for generated_revision in self.generated_revisions:

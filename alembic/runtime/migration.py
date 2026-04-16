@@ -58,7 +58,7 @@ class _ProxyTransaction:
 
     @property
     def _proxied_transaction(self) -> Optional[Transaction]:
-        return self.migration_context._transaction
+        pass
 
     def rollback(self) -> None:
         t = self._proxied_transaction
@@ -320,54 +320,7 @@ class MigrationContext:
 
 
         """
-        _in_connection_transaction = self._in_connection_transaction()
-
-        if self.impl.transactional_ddl and self.as_sql:
-            self.impl.emit_commit()
-
-        elif _in_connection_transaction:
-            assert self._transaction is not None
-
-            self._transaction.commit()
-            self._transaction = None
-
-        if not self.as_sql:
-            assert self.connection is not None
-            current_level = self.connection.get_isolation_level()
-            base_connection = self.connection
-
-            # in 1.3 and 1.4 non-future mode, the connection gets switched
-            # out.  we can use the base connection with the new mode
-            # except that it will not know it's in "autocommit" and will
-            # emit deprecation warnings when an autocommit action takes
-            # place.
-            self.connection = self.impl.connection = (
-                base_connection.execution_options(isolation_level="AUTOCOMMIT")
-            )
-
-            # sqlalchemy future mode will "autobegin" in any case, so take
-            # control of that "transaction" here
-            fake_trans: Optional[Transaction] = self.connection.begin()
-        else:
-            fake_trans = None
-        try:
-            yield
-        finally:
-            if not self.as_sql:
-                assert self.connection is not None
-                if fake_trans is not None:
-                    fake_trans.commit()
-                self.connection.execution_options(
-                    isolation_level=current_level
-                )
-                self.connection = self.impl.connection = base_connection
-
-            if self.impl.transactional_ddl and self.as_sql:
-                self.impl.emit_begin()
-
-            elif _in_connection_transaction:
-                assert self.connection is not None
-                self._transaction = self.connection.begin()
+        pass
 
     def begin_transaction(
         self, _per_migration: bool = False
@@ -485,16 +438,7 @@ class MigrationContext:
         parameter is returned instead, if any.
 
         """
-        heads = self.get_current_heads()
-        if len(heads) == 0:
-            return None
-        elif len(heads) > 1:
-            raise util.CommandError(
-                "Version table '%s' has more than one head present; "
-                "please use get_current_heads()" % self.version_table
-            )
-        else:
-            return heads[0]
+        pass
 
     def get_current_heads(self) -> Tuple[str, ...]:
         """Return a tuple of the current 'head versions' that are represented
@@ -564,12 +508,7 @@ class MigrationContext:
         include the revision, it is added as a new branch head.
 
         """
-        heads = self.get_current_heads()
-        if not self.as_sql and not heads:
-            self._ensure_version_table()
-        head_maintainer = HeadMaintainer(self, heads)
-        for step in script_directory._stamp_revs(revision, heads):
-            head_maintainer.update_to_step(step)
+        pass
 
     def run_migrations(self, **kw: Any) -> None:
         r"""Run the migration scripts established for this
@@ -644,12 +583,7 @@ class MigrationContext:
             self._version.drop(self.connection)
 
     def _in_connection_transaction(self) -> bool:
-        try:
-            meth = self.connection.in_transaction  # type:ignore[union-attr]
-        except AttributeError:
-            return False
-        else:
-            return meth()
+        pass
 
     def execute(
         self,
@@ -669,10 +603,7 @@ class MigrationContext:
     def _stdout_connection(
         self, connection: Optional[Connection]
     ) -> MockConnection:
-        def dump(construct, *multiparams, **params):
-            self.impl._exec(construct)
-
-        return MockEngineStrategy.MockConnection(self.dialect, dump)
+        pass
 
     @property
     def bind(self) -> Optional[Connection]:
@@ -693,7 +624,7 @@ class MigrationContext:
         subset of commands.
 
         """
-        return self.connection
+        pass
 
     @property
     def config(self) -> Optional[Config]:
@@ -899,21 +830,17 @@ class MigrationInfo:
         If other operation types are added in the future, both this attribute
         and :attr:`~.MigrationInfo.is_stamp` will be false.
         """
-        return not self.is_stamp
+        pass
 
     @property
     def source_revision_ids(self) -> Tuple[str, ...]:
         """Active revisions before this migration step is applied."""
-        return (
-            self.down_revision_ids if self.is_upgrade else self.up_revision_ids
-        )
+        pass
 
     @property
     def destination_revision_ids(self) -> Tuple[str, ...]:
         """Active revisions after this migration step is applied."""
-        return (
-            self.up_revision_ids if self.is_upgrade else self.down_revision_ids
-        )
+        pass
 
     @property
     def up_revision(self) -> Optional[Revision]:
@@ -921,31 +848,31 @@ class MigrationInfo:
         a :class:`.Revision`.
 
         """
-        return self.revision_map.get_revision(self.up_revision_id)
+        pass
 
     @property
     def up_revisions(self) -> Tuple[Optional[_RevisionOrBase], ...]:
         """Get :attr:`~.MigrationInfo.up_revision_ids` as a
         :class:`.Revision`."""
-        return self.revision_map.get_revisions(self.up_revision_ids)
+        pass
 
     @property
     def down_revisions(self) -> Tuple[Optional[_RevisionOrBase], ...]:
         """Get :attr:`~.MigrationInfo.down_revision_ids` as a tuple of
         :class:`Revisions <.Revision>`."""
-        return self.revision_map.get_revisions(self.down_revision_ids)
+        pass
 
     @property
     def source_revisions(self) -> Tuple[Optional[_RevisionOrBase], ...]:
         """Get :attr:`~MigrationInfo.source_revision_ids` as a tuple of
         :class:`Revisions <.Revision>`."""
-        return self.revision_map.get_revisions(self.source_revision_ids)
+        pass
 
     @property
     def destination_revisions(self) -> Tuple[Optional[_RevisionOrBase], ...]:
         """Get :attr:`~MigrationInfo.destination_revision_ids` as a tuple of
         :class:`Revisions <.Revision>`."""
-        return self.revision_map.get_revisions(self.destination_revision_ids)
+        pass
 
 
 class MigrationStep:
@@ -961,31 +888,27 @@ class MigrationStep:
 
     @property
     def name(self) -> str:
-        return self.migration_fn.__name__
+        pass
 
     @classmethod
     def upgrade_from_script(
         cls, revision_map: RevisionMap, script: Script
     ) -> RevisionStep:
-        return RevisionStep(revision_map, script, True)
+        pass
 
     @classmethod
     def downgrade_from_script(
         cls, revision_map: RevisionMap, script: Script
     ) -> RevisionStep:
-        return RevisionStep(revision_map, script, False)
+        pass
 
     @property
     def is_downgrade(self) -> bool:
-        return not self.is_upgrade
+        pass
 
     @property
     def short_log(self) -> str:
-        return "%s %s -> %s" % (
-            self.name,
-            util.format_as_comma(self.from_revisions_no_deps),
-            util.format_as_comma(self.to_revisions_no_deps),
-        )
+        pass
 
     def __str__(self):
         if self.doc:
@@ -1026,43 +949,31 @@ class RevisionStep(MigrationStep):
 
     @property
     def doc(self) -> Optional[str]:
-        return self.revision.doc
+        pass
 
     @property
     def from_revisions(self) -> Tuple[str, ...]:
-        if self.is_upgrade:
-            return self.revision._normalized_down_revisions
-        else:
-            return (self.revision.revision,)
+        pass
 
     @property
     def from_revisions_no_deps(  # type:ignore[override]
         self,
     ) -> Tuple[str, ...]:
-        if self.is_upgrade:
-            return self.revision._versioned_down_revisions
-        else:
-            return (self.revision.revision,)
+        pass
 
     @property
     def to_revisions(self) -> Tuple[str, ...]:
-        if self.is_upgrade:
-            return (self.revision.revision,)
-        else:
-            return self.revision._normalized_down_revisions
+        pass
 
     @property
     def to_revisions_no_deps(  # type:ignore[override]
         self,
     ) -> Tuple[str, ...]:
-        if self.is_upgrade:
-            return (self.revision.revision,)
-        else:
-            return self.revision._versioned_down_revisions
+        pass
 
     @property
     def _has_scalar_down_revision(self) -> bool:
-        return len(self.revision._normalized_down_revisions) == 1
+        pass
 
     def should_delete_branch(self, heads: Set[str]) -> bool:
         """A delete is when we are a. in a downgrade and b.
@@ -1208,11 +1119,11 @@ class RevisionStep(MigrationStep):
 
     @property
     def delete_version_num(self) -> str:
-        return self.revision.revision
+        pass
 
     @property
     def insert_version_num(self) -> str:
-        return self.revision.revision
+        pass
 
     @property
     def info(self) -> MigrationInfo:
@@ -1244,7 +1155,7 @@ class StampStep(MigrationStep):
     doc: Optional[str] = None
 
     def stamp_revision(self, **kw: Any) -> None:
-        return None
+        pass
 
     def __eq__(self, other):
         return (
@@ -1257,33 +1168,31 @@ class StampStep(MigrationStep):
 
     @property
     def from_revisions(self):
-        return self.from_
+        pass
 
     @property
     def to_revisions(self) -> Tuple[str, ...]:
-        return self.to_
+        pass
 
     @property
     def from_revisions_no_deps(  # type:ignore[override]
         self,
     ) -> Tuple[str, ...]:
-        return self.from_
+        pass
 
     @property
     def to_revisions_no_deps(  # type:ignore[override]
         self,
     ) -> Tuple[str, ...]:
-        return self.to_
+        pass
 
     @property
     def delete_version_num(self) -> str:
-        assert len(self.from_) == 1
-        return self.from_[0]
+        pass
 
     @property
     def insert_version_num(self) -> str:
-        assert len(self.to_) == 1
-        return self.to_[0]
+        pass
 
     def update_version_num(self, heads: Set[str]) -> Tuple[str, str]:
         assert len(self.from_) == 1

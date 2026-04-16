@@ -62,19 +62,7 @@ class MySQLImpl(DefaultImpl):
         # see https://github.com/sqlalchemy/sqlalchemy/blob/
         # 36da2eaf3e23269f2cf28420ae73674beafd0661/
         # lib/sqlalchemy/dialects/mysql/base.py#L2191
-        if is_index and (
-            isinstance(expr, elements.BinaryExpression)
-            or (
-                isinstance(expr, elements.UnaryExpression)
-                and expr.modifier not in (operators.desc_op, operators.asc_op)
-            )
-            or isinstance(expr, functions.FunctionElement)
-        ):
-            expr = elements.Grouping(expr)
-
-        return super().render_ddl_sql_expr(
-            expr, is_server_default=is_server_default, is_index=is_index, **kw
-        )
+        pass
 
     def alter_column(
         self,
@@ -228,61 +216,7 @@ class MySQLImpl(DefaultImpl):
         # column were created without "NOT NULL", MySQL may have added
         # an implicit default of '0' which we need to skip
         # TODO: this is not really covered anymore ?
-        if (
-            metadata_column.type._type_affinity is sqltypes.Integer
-            and inspector_column.primary_key
-            and not inspector_column.autoincrement
-            and not rendered_metadata_default
-            and rendered_inspector_default == "'0'"
-        ):
-            return False
-        elif (
-            rendered_inspector_default
-            and inspector_column.type._type_affinity is sqltypes.Integer
-        ):
-            rendered_inspector_default = (
-                re.sub(r"^'|'$", "", rendered_inspector_default)
-                if rendered_inspector_default is not None
-                else None
-            )
-            return rendered_inspector_default != rendered_metadata_default
-        elif (
-            rendered_metadata_default
-            and metadata_column.type._type_affinity is sqltypes.String
-        ):
-            metadata_default = re.sub(r"^'|'$", "", rendered_metadata_default)
-            return rendered_inspector_default != f"'{metadata_default}'"
-        elif rendered_inspector_default and rendered_metadata_default:
-            # adjust for "function()" vs. "FUNCTION" as can occur particularly
-            # for the CURRENT_TIMESTAMP function on newer MariaDB versions
-
-            # SQLAlchemy MySQL dialect bundles ON UPDATE into the server
-            # default; adjust for this possibly being present.
-            onupdate_ins = re.match(
-                r"(.*) (on update.*?)(?:\(\))?$",
-                rendered_inspector_default.lower(),
-            )
-            onupdate_met = re.match(
-                r"(.*) (on update.*?)(?:\(\))?$",
-                rendered_metadata_default.lower(),
-            )
-
-            if onupdate_ins:
-                if not onupdate_met:
-                    return True
-                elif onupdate_ins.group(2) != onupdate_met.group(2):
-                    return True
-
-                rendered_inspector_default = onupdate_ins.group(1)
-                rendered_metadata_default = onupdate_met.group(1)
-
-            return re.sub(
-                r"(.*?)(?:\(\))?$", r"\1", rendered_inspector_default.lower()
-            ) != re.sub(
-                r"(.*?)(?:\(\))?$", r"\1", rendered_metadata_default.lower()
-            )
-        else:
-            return rendered_inspector_default != rendered_metadata_default
+        pass
 
     def correct_for_autogen_constraints(
         self,
@@ -293,62 +227,10 @@ class MySQLImpl(DefaultImpl):
     ):
         # TODO: if SQLA 1.0, make use of "duplicates_index"
         # metadata
-        removed = set()
-        for idx in list(conn_indexes):
-            if idx.unique:
-                continue
-            # MySQL puts implicit indexes on FK columns, even if
-            # composite and even if MyISAM, so can't check this too easily.
-            # the name of the index may be the column name or it may
-            # be the name of the FK constraint.
-            for col in idx.columns:
-                if idx.name == col.name:
-                    conn_indexes.remove(idx)
-                    removed.add(idx.name)
-                    break
-                for fk in col.foreign_keys:
-                    if fk.name == idx.name:
-                        conn_indexes.remove(idx)
-                        removed.add(idx.name)
-                        break
-                if idx.name in removed:
-                    break
-
-        # then remove indexes from the "metadata_indexes"
-        # that we've removed from reflected, otherwise they come out
-        # as adds (see #202)
-        for idx in list(metadata_indexes):
-            if idx.name in removed:
-                metadata_indexes.remove(idx)
+        pass
 
     def correct_for_autogen_foreignkeys(self, conn_fks, metadata_fks):
-        conn_fk_by_sig = {
-            self._create_reflected_constraint_sig(fk).unnamed_no_options: fk
-            for fk in conn_fks
-        }
-        metadata_fk_by_sig = {
-            self._create_metadata_constraint_sig(fk).unnamed_no_options: fk
-            for fk in metadata_fks
-        }
-
-        for sig in set(conn_fk_by_sig).intersection(metadata_fk_by_sig):
-            mdfk = metadata_fk_by_sig[sig]
-            cnfk = conn_fk_by_sig[sig]
-            # MySQL considers RESTRICT to be the default and doesn't
-            # report on it.  if the model has explicit RESTRICT and
-            # the conn FK has None, set it to RESTRICT
-            if (
-                mdfk.ondelete is not None
-                and mdfk.ondelete.lower() == "restrict"
-                and cnfk.ondelete is None
-            ):
-                cnfk.ondelete = "RESTRICT"
-            if (
-                mdfk.onupdate is not None
-                and mdfk.onupdate.lower() == "restrict"
-                and cnfk.onupdate is None
-            ):
-                cnfk.onupdate = "RESTRICT"
+        pass
 
     def compare_type(
         self,
@@ -360,30 +242,7 @@ class MySQLImpl(DefaultImpl):
         This addresses the issue where autogenerate fails to detect when new
         values are added to or removed from MySQL native ENUM columns.
         """
-        metadata_type = metadata_column.type
-        inspector_type = inspector_column.type
-
-        # Check if both columns are MySQL native ENUMs
-        if isinstance(metadata_type, sqltypes.Enum) and isinstance(
-            inspector_type, sqltypes.Enum
-        ):
-            metadata_set = set(metadata_type.enums)
-            inspector_set = set(inspector_type.enums)
-            # Compare the actual enum values, ignoring order
-            if metadata_set != inspector_set:
-                return True
-            else:
-                # for MySQL ENUM, there is no other aspect to be compared,
-                # avoid falling into the default compare_type which will
-                # return a false positive for change in order of the enum
-                # elements
-                return False
-
-        # Fall back to default comparison for non-ENUM types
-        # note that this comparison does not work for ENUM values as above
-        # because it considers different lengths of argument lists to be
-        # an "ignore" signal.
-        return super().compare_type(inspector_column, metadata_column)
+        pass
 
 
 class MariaDBImpl(MySQLImpl):
@@ -450,52 +309,21 @@ def _mysql_doesnt_support_individual(element, compiler, **kw):
 def _mysql_alter_default(
     element: MySQLAlterDefault, compiler: MySQLDDLCompiler, **kw
 ) -> str:
-    return "%s ALTER COLUMN %s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        format_column_name(compiler, element.column_name),
-        (
-            "SET DEFAULT %s" % format_server_default(compiler, element.default)
-            if element.default is not None
-            else "DROP DEFAULT"
-        ),
-    )
+    pass
 
 
 @compiles(MySQLModifyColumn, "mysql", "mariadb")
 def _mysql_modify_column(
     element: MySQLModifyColumn, compiler: MySQLDDLCompiler, **kw
 ) -> str:
-    return "%s MODIFY %s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        format_column_name(compiler, element.column_name),
-        _mysql_colspec(
-            compiler,
-            nullable=element.nullable,
-            server_default=element.default,
-            type_=element.type_,
-            autoincrement=element.autoincrement,
-            comment=element.comment,
-        ),
-    )
+    pass
 
 
 @compiles(MySQLChangeColumn, "mysql", "mariadb")
 def _mysql_change_column(
     element: MySQLChangeColumn, compiler: MySQLDDLCompiler, **kw
 ) -> str:
-    return "%s CHANGE %s %s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        format_column_name(compiler, element.column_name),
-        format_column_name(compiler, element.newname),
-        _mysql_colspec(
-            compiler,
-            nullable=element.nullable,
-            server_default=element.default,
-            type_=element.type_,
-            autoincrement=element.autoincrement,
-            comment=element.comment,
-        ),
-    )
+    pass
 
 
 def _mysql_colspec(
@@ -506,20 +334,7 @@ def _mysql_colspec(
     autoincrement: Optional[bool],
     comment: Optional[Union[str, Literal[False]]],
 ) -> str:
-    spec = "%s %s" % (
-        compiler.dialect.type_compiler.process(type_),
-        "NULL" if nullable else "NOT NULL",
-    )
-    if autoincrement:
-        spec += " AUTO_INCREMENT"
-    if server_default is not False and server_default is not None:
-        spec += " DEFAULT %s" % format_server_default(compiler, server_default)
-    if comment:
-        spec += " COMMENT %s" % compiler.sql_compiler.render_literal_value(
-            comment, sqltypes.String()
-        )
-
-    return spec
+    pass
 
 
 @compiles(schema.DropConstraint, "mysql", "mariadb")
@@ -528,34 +343,4 @@ def _mysql_drop_constraint(
 ) -> str:
     """Redefine SQLAlchemy's drop constraint to
     raise errors for invalid constraint type."""
-
-    constraint = element.element
-    if isinstance(
-        constraint,
-        (
-            schema.ForeignKeyConstraint,
-            schema.PrimaryKeyConstraint,
-            schema.UniqueConstraint,
-        ),
-    ):
-        assert not kw
-        return compiler.visit_drop_constraint(element)
-    elif isinstance(constraint, schema.CheckConstraint):
-        # note that SQLAlchemy as of 1.2 does not yet support
-        # DROP CONSTRAINT for MySQL/MariaDB, so we implement fully
-        # here.
-        if compiler.dialect.is_mariadb:
-            return "ALTER TABLE %s DROP CONSTRAINT %s" % (
-                compiler.preparer.format_table(constraint.table),
-                compiler.preparer.format_constraint(constraint),
-            )
-        else:
-            return "ALTER TABLE %s DROP CHECK %s" % (
-                compiler.preparer.format_table(constraint.table),
-                compiler.preparer.format_constraint(constraint),
-            )
-    else:
-        raise NotImplementedError(
-            "No generic 'DROP CONSTRAINT' in MySQL - "
-            "please specify constraint type"
-        )
+    pass

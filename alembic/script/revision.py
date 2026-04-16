@@ -152,8 +152,7 @@ class RevisionMap:
         :return: a tuple of string revision numbers.
 
         """
-        self._revision_map
-        return self.heads
+        pass
 
     @util.memoized_property
     def bases(self) -> Tuple[str, ...]:
@@ -165,8 +164,7 @@ class RevisionMap:
         :return: a tuple of string revision numbers.
 
         """
-        self._revision_map
-        return self.bases
+        pass
 
     @util.memoized_property
     def _real_heads(self) -> Tuple[str, ...]:
@@ -175,8 +173,7 @@ class RevisionMap:
         :return: a tuple of string revision numbers.
 
         """
-        self._revision_map
-        return self._real_heads
+        pass
 
     @util.memoized_property
     def _real_bases(self) -> Tuple[str, ...]:
@@ -185,8 +182,7 @@ class RevisionMap:
         :return: a tuple of string revision numbers.
 
         """
-        self._revision_map
-        return self._real_bases
+        pass
 
     @util.memoized_property
     def _revision_map(self) -> _RevisionMapType:
@@ -194,75 +190,7 @@ class RevisionMap:
         initial collection.
 
         """
-        # Ordering required for some tests to pass (but not required in
-        # general)
-        map_: _InterimRevisionMapType = sqlautil.OrderedDict()
-
-        heads: Set[Revision] = sqlautil.OrderedSet()
-        _real_heads: Set[Revision] = sqlautil.OrderedSet()
-        bases: Tuple[Revision, ...] = ()
-        _real_bases: Tuple[Revision, ...] = ()
-
-        has_branch_labels = set()
-        all_revisions = set()
-
-        for revision in self._generator():
-            all_revisions.add(revision)
-
-            if revision.revision in map_:
-                util.warn(
-                    "Revision %s is present more than once" % revision.revision
-                )
-            map_[revision.revision] = revision
-            if revision.branch_labels:
-                has_branch_labels.add(revision)
-
-            heads.add(revision)
-            _real_heads.add(revision)
-            if revision.is_base:
-                bases += (revision,)
-            if revision._is_real_base:
-                _real_bases += (revision,)
-
-        # add the branch_labels to the map_.  We'll need these
-        # to resolve the dependencies.
-        rev_map = map_.copy()
-        self._map_branch_labels(
-            has_branch_labels, cast(_RevisionMapType, map_)
-        )
-
-        # resolve dependency names from branch labels and symbolic
-        # names
-        self._add_depends_on(all_revisions, cast(_RevisionMapType, map_))
-
-        for rev in map_.values():
-            for downrev in rev._all_down_revisions:
-                if downrev not in map_:
-                    util.warn(
-                        "Revision %s referenced from %s is not present"
-                        % (downrev, rev)
-                    )
-                down_revision = map_[downrev]
-                down_revision.add_nextrev(rev)
-                if downrev in rev._versioned_down_revisions:
-                    heads.discard(down_revision)
-                _real_heads.discard(down_revision)
-
-        # once the map has downrevisions populated, the dependencies
-        # can be further refined to include only those which are not
-        # already ancestors
-        self._normalize_depends_on(all_revisions, cast(_RevisionMapType, map_))
-        self._detect_cycles(rev_map, heads, bases, _real_heads, _real_bases)
-
-        revision_map: _RevisionMapType = dict(map_.items())
-        revision_map[None] = revision_map[()] = None
-        self.heads = tuple(rev.revision for rev in heads)
-        self._real_heads = tuple(rev.revision for rev in _real_heads)
-        self.bases = tuple(rev.revision for rev in bases)
-        self._real_bases = tuple(rev.revision for rev in _real_bases)
-
-        self._add_branches(has_branch_labels, revision_map)
-        return revision_map
+        pass
 
     def _detect_cycles(
         self,
@@ -272,49 +200,7 @@ class RevisionMap:
         _real_heads: Set[Revision],
         _real_bases: Tuple[Revision, ...],
     ) -> None:
-        if not rev_map:
-            return
-        if not heads or not bases:
-            raise CycleDetected(list(rev_map))
-        total_space = {
-            rev.revision
-            for rev in self._iterate_related_revisions(
-                lambda r: r._versioned_down_revisions,
-                heads,
-                map_=cast(_RevisionMapType, rev_map),
-            )
-        }.intersection(
-            rev.revision
-            for rev in self._iterate_related_revisions(
-                lambda r: r.nextrev,
-                bases,
-                map_=cast(_RevisionMapType, rev_map),
-            )
-        )
-        deleted_revs = set(rev_map.keys()) - total_space
-        if deleted_revs:
-            raise CycleDetected(sorted(deleted_revs))
-
-        if not _real_heads or not _real_bases:
-            raise DependencyCycleDetected(list(rev_map))
-        total_space = {
-            rev.revision
-            for rev in self._iterate_related_revisions(
-                lambda r: r._all_down_revisions,
-                _real_heads,
-                map_=cast(_RevisionMapType, rev_map),
-            )
-        }.intersection(
-            rev.revision
-            for rev in self._iterate_related_revisions(
-                lambda r: r._all_nextrev,
-                _real_bases,
-                map_=cast(_RevisionMapType, rev_map),
-            )
-        )
-        deleted_revs = set(rev_map.keys()) - total_space
-        if deleted_revs:
-            raise DependencyCycleDetected(sorted(deleted_revs))
+        pass
 
     def _map_branch_labels(
         self, revisions: Collection[Revision], map_: _RevisionMapType
@@ -516,7 +402,7 @@ class RevisionMap:
             return None
 
     def _get_base_revisions(self, identifier: str) -> Tuple[str, ...]:
-        return self.filter_for_lineage(self.bases, identifier)
+        pass
 
     def get_revisions(
         self, id_: Optional[_GetRevArg]
@@ -673,15 +559,7 @@ class RevisionMap:
     def _filter_into_branch_heads(
         self, targets: Iterable[Optional[_RevisionOrBase]]
     ) -> Set[Optional[_RevisionOrBase]]:
-        targets = set(targets)
-
-        for rev in list(targets):
-            assert rev
-            if targets.intersection(
-                self._get_descendant_nodes([rev], include_dependencies=False)
-            ).difference([rev]):
-                targets.discard(rev)
-        return targets
+        pass
 
     def filter_for_lineage(
         self,
@@ -805,22 +683,7 @@ class RevisionMap:
         The iterator yields :class:`.Revision` objects.
 
         """
-        fn: _CollectRevisionsProtocol
-        if select_for_downgrade:
-            fn = self._collect_downgrade_revisions
-        else:
-            fn = self._collect_upgrade_revisions
-
-        revisions, heads = fn(
-            upper,
-            lower,
-            inclusive=inclusive,
-            implicit_base=implicit_base,
-            assert_relative_length=assert_relative_length,
-        )
-
-        for node in self._topological_sort(revisions, heads):
-            yield not_none(self.get_revision(node))
+        pass
 
     def _get_descendant_nodes(
         self,
@@ -934,98 +797,7 @@ class RevisionMap:
         _revision_map to sort.
 
         """
-
-        id_to_rev = self._revision_map
-
-        def get_ancestors(rev_id: str) -> Set[str]:
-            return {
-                r.revision
-                for r in self._get_ancestor_nodes([id_to_rev[rev_id]])
-            }
-
-        todo = {d.revision for d in revisions}
-
-        # Use revision map (ordered dict) key order to pre-sort.
-        inserted_order = list(self._revision_map)
-
-        current_heads = list(
-            sorted(
-                {d.revision for d in heads if d.revision in todo},
-                key=inserted_order.index,
-            )
-        )
-        ancestors_by_idx = [get_ancestors(rev_id) for rev_id in current_heads]
-
-        output = []
-
-        current_candidate_idx = 0
-        while current_heads:
-            candidate = current_heads[current_candidate_idx]
-
-            for check_head_index, ancestors in enumerate(ancestors_by_idx):
-                # scan all the heads.  see if we can continue walking
-                # down the current branch indicated by current_candidate_idx.
-                if (
-                    check_head_index != current_candidate_idx
-                    and candidate in ancestors
-                ):
-                    current_candidate_idx = check_head_index
-                    # nope, another head is dependent on us, they have
-                    # to be traversed first
-                    break
-            else:
-                # yup, we can emit
-                if candidate in todo:
-                    output.append(candidate)
-                    todo.remove(candidate)
-
-                # now update the heads with our ancestors.
-
-                candidate_rev = id_to_rev[candidate]
-                assert candidate_rev is not None
-
-                heads_to_add = [
-                    r
-                    for r in candidate_rev._normalized_down_revisions
-                    if r in todo and r not in current_heads
-                ]
-
-                if not heads_to_add:
-                    # no ancestors, so remove this head from the list
-                    del current_heads[current_candidate_idx]
-                    del ancestors_by_idx[current_candidate_idx]
-                    current_candidate_idx = max(current_candidate_idx - 1, 0)
-                else:
-                    if (
-                        not candidate_rev._normalized_resolved_dependencies
-                        and len(candidate_rev._versioned_down_revisions) == 1
-                    ):
-                        current_heads[current_candidate_idx] = heads_to_add[0]
-
-                        # for plain movement down a revision line without
-                        # any mergepoints, branchpoints, or deps, we
-                        # can update the ancestors collection directly
-                        # by popping out the candidate we just emitted
-                        ancestors_by_idx[current_candidate_idx].discard(
-                            candidate
-                        )
-
-                    else:
-                        # otherwise recalculate it again, things get
-                        # complicated otherwise.  This can possibly be
-                        # improved to not run the whole ancestor thing
-                        # each time but it was getting complicated
-                        current_heads[current_candidate_idx] = heads_to_add[0]
-                        current_heads.extend(heads_to_add[1:])
-                        ancestors_by_idx[current_candidate_idx] = (
-                            get_ancestors(heads_to_add[0])
-                        )
-                        ancestors_by_idx.extend(
-                            get_ancestors(head) for head in heads_to_add[1:]
-                        )
-
-        assert not todo
-        return output
+        pass
 
     def _walk(
         self,
@@ -1108,107 +880,7 @@ class RevisionMap:
         refers to 'base'. The target may be specified in absolute form, or
         relative to :current_revisions.
         """
-        if target is None:
-            return None, None
-        assert isinstance(
-            target, str
-        ), "Expected downgrade target in string form"
-        match = _relative_destination.match(target)
-        if match:
-            branch_label, symbol, relative = match.groups()
-            rel_int = int(relative)
-            if rel_int >= 0:
-                if symbol is None:
-                    # Downgrading to current + n is not valid.
-                    raise RevisionError(
-                        "Relative revision %s didn't "
-                        "produce %d migrations" % (relative, abs(rel_int))
-                    )
-                # Find target revision relative to given symbol.
-                rev = self._walk(
-                    symbol,
-                    rel_int,
-                    branch_label,
-                    no_overwalk=assert_relative_length,
-                )
-                if rev is None:
-                    raise RevisionError("Walked too far")
-                return branch_label, rev
-            else:
-                relative_revision = symbol is None
-                if relative_revision:
-                    # Find target revision relative to current state.
-                    if branch_label:
-                        cr_tuple = util.to_tuple(current_revisions)
-                        symbol_list: Sequence[str]
-                        symbol_list = self.filter_for_lineage(
-                            cr_tuple, branch_label
-                        )
-                        if not symbol_list:
-                            # check the case where there are multiple branches
-                            # but there is currently a single heads, since all
-                            # other branch heads are dependent of the current
-                            # single heads.
-                            all_current = cast(
-                                Set[Revision], self._get_all_current(cr_tuple)
-                            )
-                            sl_all_current = self.filter_for_lineage(
-                                all_current, branch_label
-                            )
-                            symbol_list = [
-                                r.revision if r else r  # type: ignore[misc]
-                                for r in sl_all_current
-                            ]
-
-                        assert len(symbol_list) == 1
-                        symbol = symbol_list[0]
-                    else:
-                        current_revisions = util.to_tuple(current_revisions)
-                        if not current_revisions:
-                            raise RevisionError(
-                                "Relative revision %s didn't "
-                                "produce %d migrations"
-                                % (relative, abs(rel_int))
-                            )
-                        # Have to check uniques here for duplicate rows test.
-                        if len(set(current_revisions)) > 1:
-                            util.warn(
-                                "downgrade -1 from multiple heads is "
-                                "ambiguous; "
-                                "this usage will be disallowed in a future "
-                                "release."
-                            )
-                        symbol = current_revisions[0]
-                        # Restrict iteration to just the selected branch when
-                        # ambiguous branches are involved.
-                        branch_label = symbol
-                # Walk down the tree to find downgrade target.
-                rev = self._walk(
-                    start=(
-                        self.get_revision(symbol)
-                        if branch_label is None
-                        else self.get_revision(
-                            "%s@%s" % (branch_label, symbol)
-                        )
-                    ),
-                    steps=rel_int,
-                    no_overwalk=assert_relative_length,
-                )
-                if rev is None:
-                    if relative_revision:
-                        raise RevisionError(
-                            "Relative revision %s didn't "
-                            "produce %d migrations" % (relative, abs(rel_int))
-                        )
-                    else:
-                        raise RevisionError("Walked too far")
-                return branch_label, rev
-
-        # No relative destination given, revision specified is absolute.
-        branch_label, _, symbol = target.rpartition("@")
-        if not branch_label:
-            branch_label = None
-        return branch_label, self.get_revision(symbol)
+        pass
 
     def _parse_upgrade_target(
         self,
@@ -1224,101 +896,7 @@ class RevisionMap:
         to. The target may be specified in absolute form, or relative to
         :current_revisions.
         """
-        if isinstance(target, str):
-            match = _relative_destination.match(target)
-        else:
-            match = None
-
-        if not match:
-            # No relative destination, target is absolute.
-            return self.get_revisions(target)
-
-        current_revisions_tup: Union[str, Tuple[Optional[str], ...], None]
-        current_revisions_tup = util.to_tuple(current_revisions)
-
-        branch_label, symbol, relative_str = match.groups()
-        relative = int(relative_str)
-        if relative > 0:
-            if symbol is None:
-                if not current_revisions_tup:
-                    current_revisions_tup = (None,)
-                # Try to filter to a single target (avoid ambiguous branches).
-                start_revs = current_revisions_tup
-                if branch_label:
-                    start_revs = self.filter_for_lineage(
-                        self.get_revisions(current_revisions_tup),  # type: ignore[arg-type] # noqa: E501
-                        branch_label,
-                    )
-                    if not start_revs:
-                        # The requested branch is not a head, so we need to
-                        # backtrack to find a branchpoint.
-                        active_on_branch = self.filter_for_lineage(
-                            self._get_ancestor_nodes(
-                                self.get_revisions(current_revisions_tup)
-                            ),
-                            branch_label,
-                        )
-                        # Find the tips of this set of revisions (revisions
-                        # without children within the set).
-                        start_revs = tuple(
-                            {rev.revision for rev in active_on_branch}
-                            - {
-                                down
-                                for rev in active_on_branch
-                                for down in rev._normalized_down_revisions
-                            }
-                        )
-                        if not start_revs:
-                            # We must need to go right back to base to find
-                            # a starting point for this branch.
-                            start_revs = (None,)
-                if len(start_revs) > 1:
-                    raise RevisionError(
-                        "Ambiguous upgrade from multiple current revisions"
-                    )
-                # Walk up from unique target revision.
-                rev = self._walk(
-                    start=start_revs[0],
-                    steps=relative,
-                    branch_label=branch_label,
-                    no_overwalk=assert_relative_length,
-                )
-                if rev is None:
-                    raise RevisionError(
-                        "Relative revision %s didn't "
-                        "produce %d migrations" % (relative_str, abs(relative))
-                    )
-                return (rev,)
-            else:
-                # Walk is relative to a given revision, not the current state.
-                return (
-                    self._walk(
-                        start=self.get_revision(symbol),
-                        steps=relative,
-                        branch_label=branch_label,
-                        no_overwalk=assert_relative_length,
-                    ),
-                )
-        else:
-            if symbol is None:
-                # Upgrading to current - n is not valid.
-                raise RevisionError(
-                    "Relative revision %s didn't "
-                    "produce %d migrations" % (relative, abs(relative))
-                )
-            return (
-                self._walk(
-                    start=(
-                        self.get_revision(symbol)
-                        if branch_label is None
-                        else self.get_revision(
-                            "%s@%s" % (branch_label, symbol)
-                        )
-                    ),
-                    steps=relative,
-                    no_overwalk=assert_relative_length,
-                ),
-            )
+        pass
 
     def _collect_downgrade_revisions(
         self,
@@ -1335,93 +913,7 @@ class RevisionMap:
 
         :inclusive=True includes the target revision in the set
         """
-
-        branch_label, target_revision = self._parse_downgrade_target(
-            current_revisions=upper,
-            target=lower,
-            assert_relative_length=assert_relative_length,
-        )
-        if target_revision == "base":
-            target_revision = None
-        assert target_revision is None or isinstance(target_revision, Revision)
-
-        roots: List[Revision]
-        # Find candidates to drop.
-        if target_revision is None:
-            # Downgrading back to base: find all tree roots.
-            roots = [
-                rev
-                for rev in self._revision_map.values()
-                if rev is not None and rev.down_revision is None
-            ]
-        elif inclusive:
-            # inclusive implies target revision should also be dropped
-            roots = [target_revision]
-        else:
-            # Downgrading to fixed target: find all direct children.
-            roots = [
-                is_revision(rev)
-                for rev in self.get_revisions(target_revision.nextrev)
-            ]
-
-        if branch_label and len(roots) > 1:
-            # Need to filter roots.
-            ancestors = {
-                rev.revision
-                for rev in self._get_ancestor_nodes(
-                    [self._resolve_branch(branch_label)],
-                    include_dependencies=False,
-                )
-            }
-            # Intersection gives the root revisions we are trying to
-            # rollback with the downgrade.
-            roots = [
-                is_revision(rev)
-                for rev in self.get_revisions(
-                    {rev.revision for rev in roots}.intersection(ancestors)
-                )
-            ]
-
-            # Ensure we didn't throw everything away when filtering branches.
-            if len(roots) == 0:
-                raise RevisionError(
-                    "Not a valid downgrade target from current heads"
-                )
-
-        heads = self.get_revisions(upper)
-
-        # Aim is to drop :branch_revision; to do so we also need to drop its
-        # descendents and anything dependent on it.
-        downgrade_revisions = set(
-            self._get_descendant_nodes(
-                roots,
-                include_dependencies=True,
-                omit_immediate_dependencies=False,
-            )
-        )
-        active_revisions = set(
-            self._get_ancestor_nodes(heads, include_dependencies=True)
-        )
-
-        # Emit revisions to drop in reverse topological sorted order.
-        downgrade_revisions.intersection_update(active_revisions)
-
-        if implicit_base:
-            # Wind other branches back to base.
-            downgrade_revisions.update(
-                active_revisions.difference(self._get_ancestor_nodes(roots))
-            )
-
-        if (
-            target_revision is not None
-            and not downgrade_revisions
-            and target_revision not in heads
-        ):
-            # Empty intersection: target revs are not present.
-
-            raise RangeNotAncestorError("Nothing to drop", upper)
-
-        return downgrade_revisions, heads
+        pass
 
     def _collect_upgrade_revisions(
         self,
@@ -1442,97 +934,12 @@ class RevisionMap:
         of the current/lower revisions. Dependencies from branches with
         different bases will not be included.
         """
-        targets: Collection[Revision] = [
-            is_revision(rev)
-            for rev in self._parse_upgrade_target(
-                current_revisions=lower,
-                target=upper,
-                assert_relative_length=assert_relative_length,
-            )
-        ]
-
-        # assert type(targets) is tuple, "targets should be a tuple"
-
-        # Handled named bases (e.g. branch@... -> heads should only produce
-        # targets on the given branch)
-        if isinstance(lower, str) and "@" in lower:
-            branch, _, _ = lower.partition("@")
-            branch_rev = self.get_revision(branch)
-            if branch_rev is not None and branch_rev.revision == branch:
-                # A revision was used as a label; get its branch instead
-                assert len(branch_rev.branch_labels) == 1
-                branch = next(iter(branch_rev.branch_labels))
-            targets = {
-                need for need in targets if branch in need.branch_labels
-            }
-
-        required_node_set = set(
-            self._get_ancestor_nodes(
-                targets, check=True, include_dependencies=True
-            )
-        ).union(targets)
-
-        current_revisions = self.get_revisions(lower)
-        if not implicit_base and any(
-            rev not in required_node_set
-            for rev in current_revisions
-            if rev is not None
-        ):
-            raise RangeNotAncestorError(lower, upper)
-        assert (
-            type(current_revisions) is tuple
-        ), "current_revisions should be a tuple"
-
-        # Special case where lower = a relative value (get_revisions can't
-        # find it)
-        if current_revisions and current_revisions[0] is None:
-            _, rev = self._parse_downgrade_target(
-                current_revisions=upper,
-                target=lower,
-                assert_relative_length=assert_relative_length,
-            )
-            assert rev
-            if rev == "base":
-                current_revisions = tuple()
-                lower = None
-            else:
-                current_revisions = (rev,)
-                lower = rev.revision
-
-        current_node_set = set(
-            self._get_ancestor_nodes(
-                current_revisions, check=True, include_dependencies=True
-            )
-        ).union(current_revisions)
-
-        needs = required_node_set.difference(current_node_set)
-
-        # Include the lower revision (=current_revisions?) in the iteration
-        if inclusive:
-            needs.update(is_revision(rev) for rev in self.get_revisions(lower))
-        # By default, base is implicit as we want all dependencies returned.
-        # Base is also implicit if lower = base
-        # implicit_base=False -> only return direct downstreams of
-        # current_revisions
-        if current_revisions and not implicit_base:
-            lower_descendents = self._get_descendant_nodes(
-                [is_revision(rev) for rev in current_revisions],
-                check=True,
-                include_dependencies=False,
-            )
-            needs.intersection_update(lower_descendents)
-
-        return needs, tuple(targets)
+        pass
 
     def _get_all_current(
         self, id_: Tuple[str, ...]
     ) -> Set[Optional[_RevisionOrBase]]:
-        top_revs: Set[Optional[_RevisionOrBase]]
-        top_revs = set(self.get_revisions(id_))
-        top_revs.update(
-            self._get_ancestor_nodes(list(top_revs), include_dependencies=True)
-        )
-        return self._filter_into_branch_heads(top_revs)
+        pass
 
 
 class Revision:
@@ -1624,10 +1031,7 @@ class Revision:
 
     @property
     def _all_down_revisions(self) -> Tuple[str, ...]:
-        return util.dedupe_tuple(
-            util.to_tuple(self.down_revision, default=())
-            + self._resolved_dependencies
-        )
+        pass
 
     @property
     def _normalized_down_revisions(self) -> Tuple[str, ...]:
@@ -1635,14 +1039,11 @@ class Revision:
         that are still dependencies of ancestors.
 
         """
-        return util.dedupe_tuple(
-            util.to_tuple(self.down_revision, default=())
-            + self._normalized_resolved_dependencies
-        )
+        pass
 
     @property
     def _versioned_down_revisions(self) -> Tuple[str, ...]:
-        return util.to_tuple(self.down_revision, default=())
+        pass
 
     @property
     def is_head(self) -> bool:
@@ -1653,27 +1054,22 @@ class Revision:
         :class:`.Script`.   Multiple heads can be present.
 
         """
-        return not bool(self.nextrev)
+        pass
 
     @property
     def _is_real_head(self) -> bool:
-        return not bool(self._all_nextrev)
+        pass
 
     @property
     def is_base(self) -> bool:
         """Return True if this :class:`.Revision` is a 'base' revision."""
-
-        return self.down_revision is None
+        pass
 
     @property
     def _is_real_base(self) -> bool:
         """Return True if this :class:`.Revision` is a "real" base revision,
         e.g. that it has no dependencies either."""
-
-        # we use self.dependencies here because this is called up
-        # in initialization where _real_dependencies isn't set up
-        # yet
-        return self.down_revision is None and self.dependencies is None
+        pass
 
     @property
     def is_branch_point(self) -> bool:
@@ -1685,7 +1081,7 @@ class Revision:
         here.
 
         """
-        return len(self.nextrev) > 1
+        pass
 
     @property
     def _is_real_branch_point(self) -> bool:
@@ -1693,13 +1089,12 @@ class Revision:
         taking into account dependencies as well.
 
         """
-        return len(self._all_nextrev) > 1
+        pass
 
     @property
     def is_merge_point(self) -> bool:
         """Return True if this :class:`.Script` is a merge point."""
-
-        return len(self._versioned_down_revisions) > 1
+        pass
 
 
 @overload

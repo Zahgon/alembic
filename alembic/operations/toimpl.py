@@ -96,14 +96,7 @@ def drop_table(operations: "Operations", operation: "ops.DropTableOp") -> None:
 def drop_column(
     operations: "Operations", operation: "ops.DropColumnOp"
 ) -> None:
-    column = operation.to_column(operations.migration_context)
-    operations.impl.drop_column(
-        operation.table_name,
-        column,
-        schema=operation.schema,
-        if_exists=operation.if_exists,
-        **operation.kw,
-    )
+    pass
 
 
 @Operations.implementation_for(ops.CreateIndexOp)
@@ -119,14 +112,7 @@ def create_index(
 
 @Operations.implementation_for(ops.DropIndexOp)
 def drop_index(operations: "Operations", operation: "ops.DropIndexOp") -> None:
-    kw = {}
-    if operation.if_exists is not None:
-        kw["if_exists"] = operation.if_exists
-
-    operations.impl.drop_index(
-        operation.to_index(operations.migration_context),
-        **kw,
-    )
+    pass
 
 
 @Operations.implementation_for(ops.CreateTableOp)
@@ -162,65 +148,19 @@ def create_table_comment(
 def drop_table_comment(
     operations: "Operations", operation: "ops.DropTableCommentOp"
 ) -> None:
-    table = operation.to_table(operations.migration_context)
-    operations.impl.drop_table_comment(table)
+    pass
 
 
 @Operations.implementation_for(ops.AddColumnOp)
 def add_column(operations: "Operations", operation: "ops.AddColumnOp") -> None:
-    table_name = operation.table_name
-    column = operation.column
-    schema = operation.schema
-    kw = operation.kw
-    inline_references = operation.inline_references
-    inline_primary_key = operation.inline_primary_key
-
-    if column.table is not None:
-        column = _copy(column)
-
-    t = operations.schema_obj.table(table_name, column, schema=schema)
-    operations.impl.add_column(
-        table_name,
-        column,
-        schema=schema,
-        if_not_exists=operation.if_not_exists,
-        inline_references=inline_references,
-        inline_primary_key=inline_primary_key,
-        **kw,
-    )
-
-    for constraint in t.constraints:
-        if not isinstance(constraint, sa_schema.PrimaryKeyConstraint):
-            # Skip ForeignKeyConstraint if it was rendered inline
-            # This only happens when inline_references=True AND there's exactly
-            # one FK AND the constraint is single-column
-            if (
-                inline_references
-                and isinstance(constraint, sa_schema.ForeignKeyConstraint)
-                and len(column.foreign_keys) == 1
-                and len(constraint.columns) == 1
-            ):
-                continue
-            operations.impl.add_constraint(constraint)
-    for index in t.indexes:
-        operations.impl.create_index(index)
-
-    with_comment = (
-        operations.impl.dialect.supports_comments
-        and not operations.impl.dialect.inline_comments
-    )
-    comment = column.comment
-    if comment and with_comment:
-        operations.impl.create_column_comment(column)
+    pass
 
 
 @Operations.implementation_for(ops.AddConstraintOp)
 def create_constraint(
     operations: "Operations", operation: "ops.AddConstraintOp"
 ) -> None:
-    operations.impl.add_constraint(
-        operation.to_constraint(operations.migration_context)
-    )
+    pass
 
 
 @Operations.implementation_for(ops.DropConstraintOp)
@@ -247,15 +187,11 @@ def drop_constraint(
 def bulk_insert(
     operations: "Operations", operation: "ops.BulkInsertOp"
 ) -> None:
-    operations.impl.bulk_insert(  # type: ignore[union-attr]
-        operation.table, operation.rows, multiinsert=operation.multiinsert
-    )
+    pass
 
 
 @Operations.implementation_for(ops.ExecuteSQLOp)
 def execute_sql(
     operations: "Operations", operation: "ops.ExecuteSQLOp"
 ) -> None:
-    operations.migration_context.impl.execute(
-        operation.sqltext, execution_options=operation.execution_options
-    )
+    pass

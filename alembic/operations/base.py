@@ -225,8 +225,7 @@ class AbstractOperations(util.ModuleClsProxy):
         """
 
         def decorate(fn: _C) -> _C:
-            cls._to_impl.dispatch_for(op_cls, replace=replace)(fn)
-            return fn
+            pass
 
         return decorate
 
@@ -390,22 +389,7 @@ class AbstractOperations(util.ModuleClsProxy):
             :ref:`batch_migrations`
 
         """
-        impl = batch.BatchOperationsImpl(
-            self,
-            table_name,
-            schema,
-            recreate,
-            copy_from,
-            table_args,
-            table_kwargs,
-            reflect_args,
-            reflect_kwargs,
-            naming_convention,
-            partial_reordering,
-        )
-        batch_op = BatchOperations(self.migration_context, impl=impl)
-        yield batch_op
-        impl.flush()
+        pass
 
     def get_context(self) -> MigrationContext:
         """Return the :class:`.MigrationContext` object that's
@@ -487,7 +471,7 @@ class AbstractOperations(util.ModuleClsProxy):
         a particular constraint name is already converted.
 
         """
-        return conv(name)
+        pass
 
     def inline_literal(
         self, value: Union[str, int], type_: Optional[TypeEngine[Any]] = None
@@ -533,7 +517,7 @@ class AbstractOperations(util.ModuleClsProxy):
             :paramref:`.EnvironmentContext.configure.literal_binds`
 
         """
-        return sqla_compat._literal_bindparam(None, value, type_=type_)
+        pass
 
     def get_bind(self) -> Connection:
         """Return the current 'bind'.
@@ -574,18 +558,7 @@ class AbstractOperations(util.ModuleClsProxy):
             This method can be called only when alembic is called using
             an async dialect.
         """
-        if not sqla_compat.sqla_14_18:
-            raise NotImplementedError("SQLAlchemy 1.4.18+ required")
-        sync_conn = self.get_bind()
-        if sync_conn is None:
-            raise NotImplementedError("Cannot call run_async in SQL mode")
-        if not sync_conn.dialect.is_async:
-            raise ValueError("Cannot call run_async with a sync engine")
-        from sqlalchemy.ext.asyncio import AsyncConnection
-        from sqlalchemy.util import await_only
-
-        async_conn = AsyncConnection._retrieve_proxy_for_target(sync_conn)
-        return await_only(async_function(async_conn, *args, **kw_args))
+        pass
 
 
 class Operations(AbstractOperations):

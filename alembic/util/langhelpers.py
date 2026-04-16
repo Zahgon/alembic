@@ -67,9 +67,7 @@ class ModuleClsProxy(metaclass=_ModuleClsMeta):
 
     @classmethod
     def _update_module_proxies(cls, name: str) -> None:
-        attr_names, modules = cls._setups[cls]
-        for globals_, locals_ in modules:
-            cls._add_proxied_attribute(name, globals_, locals_, attr_names)
+        pass
 
     def _install_proxy(self) -> None:
         attr_names, modules = self._setups[self.__class__]
@@ -158,35 +156,7 @@ class ModuleClsProxy(metaclass=_ModuleClsMeta):
             def translate(
                 fn_name: str, spec: Any, translations: Any, args: Any, kw: Any
             ) -> Any:
-                return_kw = {}
-                return_args = []
-
-                for oldname, newname in translations:
-                    if oldname in kw:
-                        warnings.warn(
-                            "Argument %r is now named %r "
-                            "for method %s()." % (oldname, newname, fn_name)
-                        )
-                        return_kw[newname] = kw.pop(oldname)
-                return_kw.update(kw)
-
-                args = list(args)
-                if spec[3]:
-                    pos_only = spec[0][: -len(spec[3])]
-                else:
-                    pos_only = spec[0]
-                for arg in pos_only:
-                    if arg not in return_kw:
-                        try:
-                            return_args.append(args.pop(0))
-                        except IndexError:
-                            raise TypeError(
-                                "missing required positional argument: %s"
-                                % arg
-                            )
-                return_args.extend(args)
-
-                return return_args, return_kw
+                pass
 
             globals_["_translate"] = translate
         else:
@@ -222,8 +192,7 @@ class ModuleClsProxy(metaclass=_ModuleClsMeta):
 
 def _with_legacy_names(translations: Any) -> Any:
     def decorate(fn: _C) -> _C:
-        fn._legacy_translations = translations  # type: ignore[attr-defined]
-        return fn
+        pass
 
     return decorate
 
@@ -313,14 +282,7 @@ class Dispatcher:
         replace: bool = False,
     ) -> Callable[[_C], _C]:
         def decorate(fn: _C) -> _C:
-            if (target, qualifier) in self._registry and not replace:
-                raise ValueError(
-                    "Can not set dispatch function for object "
-                    f"{target!r}: key already exists. To replace "
-                    "existing function, use replace=True."
-                )
-            self._registry[(target, qualifier)] = fn
-            return fn
+            pass
 
         return decorate
 
@@ -385,10 +347,7 @@ class PriorityDispatcher:
         """
 
         def decorate(fn: _C) -> _C:
-            self._registry[(target, qualifier, priority)].append(
-                (fn, subgroup)
-            )
-            return fn
+            pass
 
         return decorate
 
@@ -403,22 +362,7 @@ class PriorityDispatcher:
             qualifiers = ["default"]
 
         def go(*arg: Any, **kw: Any) -> Any:
-            results_by_subgroup: dict[str, PriorityDispatchResult] = {}
-            for priority in DispatchPriority:
-                for qualifier in qualifiers:
-                    for fn, subgroup in self._registry.get(
-                        (target, qualifier, priority), ()
-                    ):
-                        if (
-                            results_by_subgroup.get(
-                                subgroup, PriorityDispatchResult.CONTINUE
-                            )
-                            is PriorityDispatchResult.STOP
-                        ):
-                            continue
-
-                        result = fn(*arg, **kw)
-                        results_by_subgroup[subgroup] = result
+            pass
 
         return go
 

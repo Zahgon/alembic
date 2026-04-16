@@ -202,18 +202,7 @@ class MSSQLImpl(DefaultImpl):
     def bulk_insert(  # type:ignore[override]
         self, table: Union[TableClause, Table], rows: List[dict], **kw: Any
     ) -> None:
-        if self.as_sql:
-            self._exec(
-                "SET IDENTITY_INSERT %s ON"
-                % self.dialect.identifier_preparer.format_table(table)
-            )
-            super().bulk_insert(table, rows, **kw)
-            self._exec(
-                "SET IDENTITY_INSERT %s OFF"
-                % self.dialect.identifier_preparer.format_table(table)
-            )
-        else:
-            super().bulk_insert(table, rows, **kw)
+        pass
 
     def drop_column(
         self,
@@ -223,24 +212,7 @@ class MSSQLImpl(DefaultImpl):
         schema: Optional[str] = None,
         **kw,
     ) -> None:
-        drop_default = kw.pop("mssql_drop_default", False)
-        if drop_default:
-            self._exec(
-                _ExecDropConstraint(
-                    table_name, column, "sys.default_constraints", schema
-                )
-            )
-        drop_check = kw.pop("mssql_drop_check", False)
-        if drop_check:
-            self._exec(
-                _ExecDropConstraint(
-                    table_name, column, "sys.check_constraints", schema
-                )
-            )
-        drop_fks = kw.pop("mssql_drop_foreign_key", False)
-        if drop_fks:
-            self._exec(_ExecDropFKConstraint(table_name, column, schema))
-        super().drop_column(table_name, column, schema=schema, **kw)
+        pass
 
     def compare_server_default(
         self,
@@ -249,49 +221,15 @@ class MSSQLImpl(DefaultImpl):
         rendered_metadata_default,
         rendered_inspector_default,
     ):
-        if rendered_metadata_default is not None:
-            rendered_metadata_default = re.sub(
-                r"[\(\) \"\']", "", rendered_metadata_default
-            )
-
-        if rendered_inspector_default is not None:
-            # SQL Server collapses whitespace and adds arbitrary parenthesis
-            # within expressions.   our only option is collapse all of it
-
-            rendered_inspector_default = re.sub(
-                r"[\(\) \"\']", "", rendered_inspector_default
-            )
-
-        return rendered_inspector_default != rendered_metadata_default
+        pass
 
     def _compare_identity_default(self, metadata_identity, inspector_identity):
-        diff, ignored, is_alter = super()._compare_identity_default(
-            metadata_identity, inspector_identity
-        )
-
-        if (
-            metadata_identity is None
-            and inspector_identity is not None
-            and not diff
-            and inspector_identity.column is not None
-            and inspector_identity.column.primary_key
-        ):
-            # mssql reflect primary keys with autoincrement as identity
-            # columns. if no different attributes are present ignore them
-            is_alter = False
-
-        return diff, ignored, is_alter
+        pass
 
     def adjust_reflected_dialect_options(
         self, reflected_object: _ReflectedConstraint, kind: str
     ) -> Dict[str, Any]:
-        options: Dict[str, Any]
-        options = reflected_object.get("dialect_options", {}).copy()  # type: ignore[attr-defined]  # noqa: E501
-        if not options.get("mssql_include"):
-            options.pop("mssql_include", None)
-        if not options.get("mssql_clustered"):
-            options.pop("mssql_clustered", None)
-        return options
+        pass
 
 
 class _ExecDropConstraint(Executable, ClauseElement):
@@ -325,71 +263,32 @@ class _ExecDropFKConstraint(Executable, ClauseElement):
 def _exec_drop_col_constraint(
     element: _ExecDropConstraint, compiler: MSSQLCompiler, **kw
 ) -> str:
-    schema, tname, colname, type_ = (
-        element.schema,
-        element.tname,
-        element.colname,
-        element.type_,
-    )
-    # from http://www.mssqltips.com/sqlservertip/1425/\
-    # working-with-default-constraints-in-sql-server/
-    return """declare @const_name varchar(256)
-select @const_name = QUOTENAME([name]) from %(type)s
-where parent_object_id = object_id('%(schema_dot)s%(tname)s')
-and col_name(parent_object_id, parent_column_id) = '%(colname)s'
-exec('alter table %(tname_quoted)s drop constraint ' + @const_name)""" % {
-        "type": type_,
-        "tname": tname,
-        "colname": colname,
-        "tname_quoted": format_table_name(compiler, tname, schema),
-        "schema_dot": schema + "." if schema else "",
-    }
+    pass
 
 
 @compiles(_ExecDropFKConstraint, "mssql")
 def _exec_drop_col_fk_constraint(
     element: _ExecDropFKConstraint, compiler: MSSQLCompiler, **kw
 ) -> str:
-    schema, tname, colname = element.schema, element.tname, element.colname
-
-    return """declare @const_name varchar(256)
-select @const_name = QUOTENAME([name]) from
-sys.foreign_keys fk join sys.foreign_key_columns fkc
-on fk.object_id=fkc.constraint_object_id
-where fkc.parent_object_id = object_id('%(schema_dot)s%(tname)s')
-and col_name(fkc.parent_object_id, fkc.parent_column_id) = '%(colname)s'
-exec('alter table %(tname_quoted)s drop constraint ' + @const_name)""" % {
-        "tname": tname,
-        "colname": colname,
-        "tname_quoted": format_table_name(compiler, tname, schema),
-        "schema_dot": schema + "." if schema else "",
-    }
+    pass
 
 
 @compiles(AddColumn, "mssql")
 def visit_add_column(element: AddColumn, compiler: MSDDLCompiler, **kw) -> str:
-    return "%s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        mssql_add_column(compiler, element.column, **kw),
-    )
+    pass
 
 
 def mssql_add_column(
     compiler: MSDDLCompiler, column: Column[Any], **kw
 ) -> str:
-    return "ADD %s" % compiler.get_column_specification(column, **kw)
+    pass
 
 
 @compiles(ColumnNullable, "mssql")
 def visit_column_nullable(
     element: ColumnNullable, compiler: MSDDLCompiler, **kw
 ) -> str:
-    return "%s %s %s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        alter_column(compiler, element.column_name),
-        format_type(compiler, element.existing_type),  # type: ignore[arg-type]
-        "NULL" if element.nullable else "NOT NULL",
-    )
+    pass
 
 
 @compiles(ColumnDefault, "mssql")
@@ -398,43 +297,28 @@ def visit_column_default(
 ) -> str:
     # TODO: there can also be a named constraint
     # with ADD CONSTRAINT here
-    return "%s ADD DEFAULT %s FOR %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        format_server_default(compiler, element.default),
-        format_column_name(compiler, element.column_name),
-    )
+    pass
 
 
 @compiles(ColumnName, "mssql")
 def visit_rename_column(
     element: ColumnName, compiler: MSDDLCompiler, **kw
 ) -> str:
-    return "EXEC sp_rename '%s.%s', %s, 'COLUMN'" % (
-        format_table_name(compiler, element.table_name, element.schema),
-        format_column_name(compiler, element.column_name),
-        format_column_name(compiler, element.newname),
-    )
+    pass
 
 
 @compiles(ColumnType, "mssql")
 def visit_column_type(
     element: ColumnType, compiler: MSDDLCompiler, **kw
 ) -> str:
-    return "%s %s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        alter_column(compiler, element.column_name),
-        format_type(compiler, element.type_),
-    )
+    pass
 
 
 @compiles(RenameTable, "mssql")
 def visit_rename_table(
     element: RenameTable, compiler: MSDDLCompiler, **kw
 ) -> str:
-    return "EXEC sp_rename '%s', %s" % (
-        format_table_name(compiler, element.table_name, element.schema),
-        format_table_name(compiler, element.new_table_name, None),
-    )
+    pass
 
 
 def _add_column_comment(
@@ -444,19 +328,7 @@ def _add_column_comment(
     cname: str,
     comment: str,
 ) -> str:
-    schema_name = schema if schema else compiler.dialect.default_schema_name
-    assert schema_name
-    return (
-        "exec sp_addextendedproperty 'MS_Description', {}, "
-        "'schema', {}, 'table', {}, 'column', {}".format(
-            compiler.sql_compiler.render_literal_value(
-                comment, sqltypes.NVARCHAR()
-            ),
-            compiler.preparer.quote_schema(schema_name),
-            compiler.preparer.quote(tname),
-            compiler.preparer.quote(cname),
-        )
-    )
+    pass
 
 
 def _update_column_comment(
@@ -466,58 +338,17 @@ def _update_column_comment(
     cname: str,
     comment: str,
 ) -> str:
-    schema_name = schema if schema else compiler.dialect.default_schema_name
-    assert schema_name
-    return (
-        "exec sp_updateextendedproperty 'MS_Description', {}, "
-        "'schema', {}, 'table', {}, 'column', {}".format(
-            compiler.sql_compiler.render_literal_value(
-                comment, sqltypes.NVARCHAR()
-            ),
-            compiler.preparer.quote_schema(schema_name),
-            compiler.preparer.quote(tname),
-            compiler.preparer.quote(cname),
-        )
-    )
+    pass
 
 
 def _drop_column_comment(
     compiler: MSDDLCompiler, schema: Optional[str], tname: str, cname: str
 ) -> str:
-    schema_name = schema if schema else compiler.dialect.default_schema_name
-    assert schema_name
-    return (
-        "exec sp_dropextendedproperty 'MS_Description', "
-        "'schema', {}, 'table', {}, 'column', {}".format(
-            compiler.preparer.quote_schema(schema_name),
-            compiler.preparer.quote(tname),
-            compiler.preparer.quote(cname),
-        )
-    )
+    pass
 
 
 @compiles(ColumnComment, "mssql")
 def visit_column_comment(
     element: ColumnComment, compiler: MSDDLCompiler, **kw: Any
 ) -> str:
-    if element.comment is not None:
-        if element.existing_comment is not None:
-            return _update_column_comment(
-                compiler,
-                element.schema,
-                element.table_name,
-                element.column_name,
-                element.comment,
-            )
-        else:
-            return _add_column_comment(
-                compiler,
-                element.schema,
-                element.table_name,
-                element.column_name,
-                element.comment,
-            )
-    else:
-        return _drop_column_comment(
-            compiler, element.schema, element.table_name, element.column_name
-        )
+    pass

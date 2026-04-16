@@ -117,45 +117,18 @@ class ScriptDirectory:
 
 
         """
-        return str(self._singular_version_location)
+        pass
 
     @util.memoized_property
     def _singular_version_location(self) -> Path:
-        loc = self._version_locations
-        if len(loc) > 1:
-            raise util.CommandError("Multiple version_locations present")
-        else:
-            return loc[0]
+        pass
 
     @util.memoized_property
     def _version_locations(self) -> Sequence[Path]:
-        if self.version_locations:
-            return [
-                util.coerce_resource_to_filename(location).absolute()
-                for location in self.version_locations
-            ]
-        else:
-            return [Path(self.dir, "versions").absolute()]
+        pass
 
     def _load_revisions(self) -> Iterator[Script]:
-        paths = [vers for vers in self._version_locations if vers.exists()]
-
-        dupes = set()
-        for vers in paths:
-            for file_path in Script._list_py_dir(self, vers):
-                real_path = file_path.resolve()
-                if real_path in dupes:
-                    util.warn(
-                        f"File {real_path} loaded twice! ignoring. "
-                        "Please ensure version_locations is unique."
-                    )
-                    continue
-                dupes.add(real_path)
-
-                script = Script._from_path(self, real_path)
-                if script is None:
-                    continue
-                yield script
+        pass
 
     @classmethod
     def from_config(cls, config: Config) -> ScriptDirectory:
@@ -259,11 +232,7 @@ class ScriptDirectory:
          head revision.
 
         """
-        with self._catch_revision_errors(start=base, end=head):
-            for rev in self.revision_map.iterate_revisions(
-                head, base, inclusive=True, assert_relative_length=False
-            ):
-                yield cast(Script, rev)
+        pass
 
     def get_revisions(self, id_: _GetRevArg) -> Tuple[Script, ...]:
         """Return the :class:`.Script` instance with the given rev identifier,
@@ -277,8 +246,7 @@ class ScriptDirectory:
             )
 
     def get_all_current(self, id_: Tuple[str, ...]) -> Set[Script]:
-        with self._catch_revision_errors():
-            return cast(Set[Script], self.revision_map._get_all_current(id_))
+        pass
 
     def get_revision(self, id_: str) -> Script:
         """Return the :class:`.Script` instance with the given rev id.
@@ -297,17 +265,7 @@ class ScriptDirectory:
     ) -> Optional[Union[str, Tuple[str, ...]]]:
         """Convert a symbolic revision, i.e. 'head' or 'base', into
         an actual revision number."""
-
-        with self._catch_revision_errors():
-            rev, branch_name = self.revision_map._resolve_revision_number(id_)
-
-        if not rev:
-            # convert () to None
-            return None
-        elif id_ == "heads":
-            return rev
-        else:
-            return rev[0]
+        pass
 
     def iterate_revisions(
         self,
@@ -330,10 +288,7 @@ class ScriptDirectory:
             :meth:`.RevisionMap.iterate_revisions`
 
         """
-        return cast(
-            Iterator[Script],
-            self.revision_map.iterate_revisions(upper, lower, **kw),
-        )
+        pass
 
     def get_current_head(self) -> Optional[str]:
         """Return the current head revision.
@@ -370,7 +325,7 @@ class ScriptDirectory:
 
         :return: a tuple of string revision numbers.
         """
-        return list(self.revision_map.heads)
+        pass
 
     def get_base(self) -> Optional[str]:
         """Return the "base" revision as a string.
@@ -383,16 +338,7 @@ class ScriptDirectory:
         preferred.
 
         """
-        bases = self.get_bases()
-        if len(bases) > 1:
-            raise util.CommandError(
-                "The script directory has multiple bases. "
-                "Please use get_bases()."
-            )
-        elif bases:
-            return bases[0]
-        else:
-            return None
+        pass
 
     def get_bases(self) -> List[str]:
         """return all "base" revisions as strings.
@@ -401,137 +347,22 @@ class ScriptDirectory:
         have a ``down_revision`` of None.
 
         """
-        return list(self.revision_map.bases)
+        pass
 
     def _upgrade_revs(
         self, destination: str, current_rev: str
     ) -> List[RevisionStep]:
-        with self._catch_revision_errors(
-            ancestor="Destination %(end)s is not a valid upgrade "
-            "target from current head(s)",
-            end=destination,
-        ):
-            revs = self.iterate_revisions(
-                destination, current_rev, implicit_base=True
-            )
-            return [
-                migration.MigrationStep.upgrade_from_script(
-                    self.revision_map, script
-                )
-                for script in reversed(list(revs))
-            ]
+        pass
 
     def _downgrade_revs(
         self, destination: str, current_rev: Optional[str]
     ) -> List[RevisionStep]:
-        with self._catch_revision_errors(
-            ancestor="Destination %(end)s is not a valid downgrade "
-            "target from current head(s)",
-            end=destination,
-        ):
-            revs = self.iterate_revisions(
-                current_rev, destination, select_for_downgrade=True
-            )
-            return [
-                migration.MigrationStep.downgrade_from_script(
-                    self.revision_map, script
-                )
-                for script in revs
-            ]
+        pass
 
     def _stamp_revs(
         self, revision: _RevIdType, heads: _RevIdType
     ) -> List[StampStep]:
-        with self._catch_revision_errors(
-            multiple_heads="Multiple heads are present; please specify a "
-            "single target revision"
-        ):
-            heads_revs = self.get_revisions(heads)
-
-            steps = []
-
-            if not revision:
-                revision = "base"
-
-            filtered_heads: List[Script] = []
-            for rev in util.to_tuple(revision):
-                if rev:
-                    filtered_heads.extend(
-                        self.revision_map.filter_for_lineage(
-                            cast(Sequence[Script], heads_revs),
-                            rev,
-                            include_dependencies=True,
-                        )
-                    )
-            filtered_heads = util.unique_list(filtered_heads)
-
-            dests = self.get_revisions(revision) or [None]
-
-            for dest in dests:
-                if dest is None:
-                    # dest is 'base'.  Return a "delete branch" migration
-                    # for all applicable heads.
-                    steps.extend(
-                        [
-                            migration.StampStep(
-                                head.revision,
-                                None,
-                                False,
-                                True,
-                                self.revision_map,
-                            )
-                            for head in filtered_heads
-                        ]
-                    )
-                    continue
-                elif dest in filtered_heads:
-                    # the dest is already in the version table, do nothing.
-                    continue
-
-                # figure out if the dest is a descendant or an
-                # ancestor of the selected nodes
-                descendants = set(
-                    self.revision_map._get_descendant_nodes([dest])
-                )
-                ancestors = set(self.revision_map._get_ancestor_nodes([dest]))
-
-                if descendants.intersection(filtered_heads):
-                    # heads are above the target, so this is a downgrade.
-                    # we can treat them as a "merge", single step.
-                    assert not ancestors.intersection(filtered_heads)
-                    todo_heads = [head.revision for head in filtered_heads]
-                    step = migration.StampStep(
-                        todo_heads,
-                        dest.revision,
-                        False,
-                        False,
-                        self.revision_map,
-                    )
-                    steps.append(step)
-                    continue
-                elif ancestors.intersection(filtered_heads):
-                    # heads are below the target, so this is an upgrade.
-                    # we can treat them as a "merge", single step.
-                    todo_heads = [head.revision for head in filtered_heads]
-                    step = migration.StampStep(
-                        todo_heads,
-                        dest.revision,
-                        True,
-                        False,
-                        self.revision_map,
-                    )
-                    steps.append(step)
-                    continue
-                else:
-                    # destination is in a branch not represented,
-                    # treat it as new branch
-                    step = migration.StampStep(
-                        (), dest.revision, True, True, self.revision_map
-                    )
-                    steps.append(step)
-                    continue
-
-            return steps
+        pass
 
     def run_env(self) -> None:
         """Run the script environment.
@@ -546,7 +377,7 @@ class ScriptDirectory:
 
     @property
     def env_py_location(self) -> str:
-        return str(Path(self.dir, "env.py"))
+        pass
 
     def _append_template(self, src: Path, dest: Path, **kw: Any) -> None:
         with util.status(
@@ -823,7 +654,7 @@ class Script(revision.Revision):
 
     @property
     def _script_path(self) -> Path:
-        return Path(self.path)
+        pass
 
     _db_current_indicator: Optional[bool] = None
     """Utility variable which when set will cause string output to indicate
@@ -832,58 +663,16 @@ class Script(revision.Revision):
     @property
     def doc(self) -> str:
         """Return the docstring given in the script."""
-
-        return re.split("\n\n", self.longdoc)[0]
+        pass
 
     @property
     def longdoc(self) -> str:
         """Return the docstring given in the script."""
-
-        doc = self.module.__doc__
-        if doc:
-            if hasattr(self.module, "_alembic_source_encoding"):
-                doc = doc.decode(  # type: ignore[attr-defined]
-                    self.module._alembic_source_encoding
-                )
-            return doc.strip()
-        else:
-            return ""
+        pass
 
     @property
     def log_entry(self) -> str:
-        entry = "Rev: %s%s%s%s%s\n" % (
-            self.revision,
-            " (head)" if self.is_head else "",
-            " (branchpoint)" if self.is_branch_point else "",
-            " (mergepoint)" if self.is_merge_point else "",
-            " (current)" if self._db_current_indicator else "",
-        )
-        if self.is_merge_point:
-            entry += "Merges: %s\n" % (self._format_down_revision(),)
-        else:
-            entry += "Parent: %s\n" % (self._format_down_revision(),)
-
-        if self.dependencies:
-            entry += "Also depends on: %s\n" % (
-                util.format_as_comma(self.dependencies)
-            )
-
-        if self.is_branch_point:
-            entry += "Branches into: %s\n" % (
-                util.format_as_comma(self.nextrev)
-            )
-
-        if self.branch_labels:
-            entry += "Branch names: %s\n" % (
-                util.format_as_comma(self.branch_labels),
-            )
-
-        entry += "Path: %s\n" % (self.path,)
-
-        entry += "\n%s\n" % (
-            "\n".join("    %s" % para for para in self.longdoc.splitlines())
-        )
-        return entry
+        pass
 
     def __str__(self) -> str:
         return "%s -> %s%s%s%s, %s" % (
@@ -903,37 +692,7 @@ class Script(revision.Revision):
         tree_indicators: bool = True,
         head_indicators: bool = True,
     ) -> str:
-        text = self.revision
-        if include_parents:
-            if self.dependencies:
-                text = "%s (%s) -> %s" % (
-                    self._format_down_revision(),
-                    util.format_as_comma(self.dependencies),
-                    text,
-                )
-            else:
-                text = "%s -> %s" % (self._format_down_revision(), text)
-        assert text is not None
-        if include_branches and self.branch_labels:
-            text += " (%s)" % util.format_as_comma(self.branch_labels)
-        if head_indicators or tree_indicators:
-            text += "%s%s%s" % (
-                " (head)" if self._is_real_head else "",
-                (
-                    " (effective head)"
-                    if self.is_head and not self._is_real_head
-                    else ""
-                ),
-                " (current)" if self._db_current_indicator else "",
-            )
-        if tree_indicators:
-            text += "%s%s" % (
-                " (branchpoint)" if self.is_branch_point else "",
-                " (mergepoint)" if self.is_merge_point else "",
-            )
-        if include_doc:
-            text += ", %s" % self.doc
-        return text
+        pass
 
     def cmd_format(
         self,
@@ -943,59 +702,16 @@ class Script(revision.Revision):
         include_parents: bool = False,
         tree_indicators: bool = True,
     ) -> str:
-        if verbose:
-            return self.log_entry
-        else:
-            return self._head_only(
-                include_branches, include_doc, include_parents, tree_indicators
-            )
+        pass
 
     def _format_down_revision(self) -> str:
-        if not self.down_revision:
-            return "<base>"
-        else:
-            return util.format_as_comma(self._versioned_down_revisions)
+        pass
 
     @classmethod
     def _list_py_dir(
         cls, scriptdir: ScriptDirectory, path: Path
     ) -> List[Path]:
-        paths = []
-        for root, dirs, files in compat.path_walk(path, top_down=True):
-            if root.name.endswith("__pycache__"):
-                # a special case - we may include these files
-                # if a `sourceless` option is specified
-                continue
-
-            for filename in sorted(files):
-                paths.append(root / filename)
-
-            if scriptdir.sourceless:
-                # look for __pycache__
-                py_cache_path = root / "__pycache__"
-                if py_cache_path.exists():
-                    # add all files from __pycache__ whose filename is not
-                    # already in the names we got from the version directory.
-                    # add as relative paths including __pycache__ token
-                    names = {
-                        Path(filename).name.split(".")[0] for filename in files
-                    }
-                    paths.extend(
-                        py_cache_path / pyc
-                        for pyc in py_cache_path.iterdir()
-                        if pyc.name.split(".")[0] not in names
-                    )
-
-            if not scriptdir.recursive_version_locations:
-                break
-
-            # the real script order is defined by revision,
-            # but it may be undefined if there are many files with a same
-            # `down_revision`, for a better user experience (ex. debugging),
-            # we use a deterministic order
-            dirs.sort()
-
-        return paths
+        pass
 
     @classmethod
     def _from_path(

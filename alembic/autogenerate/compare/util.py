@@ -105,23 +105,17 @@ class _LegacyInspectorConv(_InspectorConv):
     def get_indexes(
         self, tname: str, schema: str | None
     ) -> list[ReflectedIndex]:
-        return self._apply_reflectinfo_conv(
-            self.inspector.get_indexes(tname, schema=schema)
-        )
+        pass
 
     def get_unique_constraints(
         self, tname: str, schema: str | None
     ) -> list[ReflectedUniqueConstraint]:
-        return self._apply_reflectinfo_conv(
-            self.inspector.get_unique_constraints(tname, schema=schema)
-        )
+        pass
 
     def get_foreign_keys(
         self, tname: str, schema: str | None
     ) -> list[ReflectedForeignKeyConstraint]:
-        return self._apply_reflectinfo_conv(
-            self.inspector.get_foreign_keys(tname, schema=schema)
-        )
+        pass
 
     def reflect_table(self, table: Table) -> None:
         self.inspector.reflect_table(table, include_columns=None)
@@ -141,38 +135,7 @@ class _SQLA2InspectorConv(_InspectorConv):
         inspector_method: Any,
     ) -> None:
 
-        if info_key in self.inspector.info_cache:
-            return
-
-        # heuristic vendored from SQLAlchemy 2.0
-        # if more than 50% of the tables in the db are in filter_names load all
-        # the tables, since it's most likely faster to avoid a filter on that
-        # many tables. also if a dialect doesnt have a "multi" method then
-        # return the filter names
-        if tablenames and all_available_tablenames and len(tablenames) > 100:
-            fraction = len(tablenames) / len(all_available_tablenames)
-        else:
-            fraction = None
-
-        if (
-            fraction is None
-            or fraction <= 0.5
-            or not self.inspector.dialect._overrides_default(
-                inspector_method.__name__
-            )
-        ):
-            optimized_filter_names = tablenames
-        else:
-            optimized_filter_names = None
-
-        try:
-            elements = inspector_method(
-                schema=schema, filter_names=optimized_filter_names
-            )
-        except NotImplementedError:
-            self.inspector.info_cache[info_key] = NotImplementedError
-        else:
-            self.inspector.info_cache[info_key] = elements
+        pass
 
     def _return_from_cache(
         self,
@@ -220,37 +183,17 @@ class _SQLA2InspectorConv(_InspectorConv):
     def get_unique_constraints(
         self, tname: str, schema: str | None
     ) -> list[ReflectedUniqueConstraint]:
-        return self._return_from_cache(
-            tname,
-            schema,
-            "alembic_unique_constraints",
-            self.inspector.get_unique_constraints,
-            apply_constraint_conv=True,
-            optional=False,
-        )
+        pass
 
     def get_indexes(
         self, tname: str, schema: str | None
     ) -> list[ReflectedIndex]:
-        return self._return_from_cache(
-            tname,
-            schema,
-            "alembic_indexes",
-            self.inspector.get_indexes,
-            apply_constraint_conv=True,
-            optional=False,
-        )
+        pass
 
     def get_foreign_keys(
         self, tname: str, schema: str | None
     ) -> list[ReflectedForeignKeyConstraint]:
-        return self._return_from_cache(
-            tname,
-            schema,
-            "alembic_foreign_keys",
-            self.inspector.get_foreign_keys,
-            apply_constraint_conv=True,
-        )
+        pass
 
     def _apply_reflectinfo_conv(self, consts):
         if not consts:
@@ -268,17 +211,7 @@ class _SQLA2InspectorConv(_InspectorConv):
         tablenames: list[str],
         all_available_tablenames: Collection[str],
     ) -> None:
-        for key in _INSP_KEYS:
-            keyname = f"alembic_{key}"
-            meth = getattr(self.inspector, f"get_multi_{key}")
-
-            self._pre_cache(
-                schema,
-                tablenames,
-                all_available_tablenames,
-                keyname,
-                meth,
-            )
+        pass
 
     def _make_reflection_info(
         self, tname: str, schema: str | None

@@ -38,49 +38,7 @@ def _autogen_for_tables(
     upgrade_ops: UpgradeOps,
     schemas: Set[Optional[str]],
 ) -> PriorityDispatchResult:
-    inspector = autogen_context.inspector
-
-    conn_table_names: Set[Tuple[Optional[str], str]] = set()
-
-    version_table_schema = (
-        autogen_context.migration_context.version_table_schema
-    )
-    version_table = autogen_context.migration_context.version_table
-
-    for schema_name in schemas:
-        tables = available = set(inspector.get_table_names(schema=schema_name))
-        if schema_name == version_table_schema:
-            tables = tables.difference(
-                [autogen_context.migration_context.version_table]
-            )
-
-        tablenames = [
-            tname
-            for tname in tables
-            if autogen_context.run_name_filters(
-                tname, "table", {"schema_name": schema_name}
-            )
-        ]
-
-        conn_table_names.update((schema_name, tname) for tname in tablenames)
-
-        inspector = autogen_context.inspector
-        insp = _InspectorConv(inspector)
-        insp.pre_cache_tables(schema_name, tablenames, available)
-
-    metadata_table_names = OrderedSet(
-        [(table.schema, table.name) for table in autogen_context.sorted_tables]
-    ).difference([(version_table_schema, version_table)])
-
-    _compare_tables(
-        conn_table_names,
-        metadata_table_names,
-        inspector,
-        upgrade_ops,
-        autogen_context,
-    )
-
-    return PriorityDispatchResult.CONTINUE
+    pass
 
 
 def _compare_tables(

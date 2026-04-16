@@ -91,7 +91,7 @@ class BatchOperationsImpl:
 
     @property
     def dialect(self) -> Dialect:
-        return self.operations.impl.dialect
+        pass
 
     @property
     def impl(self) -> DefaultImpl:
@@ -166,17 +166,10 @@ class BatchOperationsImpl:
         self.batch.append(("alter_column", arg, kw))
 
     def add_column(self, *arg, **kw) -> None:
-        if (
-            "insert_before" in kw or "insert_after" in kw
-        ) and not self._should_recreate():
-            raise exc.CommandError(
-                "Can't specify insert_before or insert_after when using "
-                "ALTER; please specify recreate='always'"
-            )
-        self.batch.append(("add_column", arg, kw))
+        pass
 
     def drop_column(self, *arg, **kw) -> None:
-        self.batch.append(("drop_column", arg, kw))
+        pass
 
     def add_constraint(self, const: Constraint) -> None:
         self.batch.append(("add_constraint", (const,), {}))
@@ -191,13 +184,13 @@ class BatchOperationsImpl:
         self.batch.append(("create_index", (idx,), kw))
 
     def drop_index(self, idx: Index, **kw: Any) -> None:
-        self.batch.append(("drop_index", (idx,), kw))
+        pass
 
     def create_table_comment(self, table):
         self.batch.append(("create_table_comment", (table,), {}))
 
     def drop_table_comment(self, table):
-        self.batch.append(("drop_table_comment", (table,), {}))
+        pass
 
     def create_table(self, table):
         raise NotImplementedError("Can't create table in batch mode")
@@ -241,53 +234,10 @@ class ApplyBatchImpl:
 
     @classmethod
     def _calc_temp_name(cls, tablename: Union[quoted_name, str]) -> str:
-        return ("_alembic_tmp_%s" % tablename)[0:50]
+        pass
 
     def _grab_table_elements(self) -> None:
-        schema = self.table.schema
-        self.columns: Dict[str, Column[Any]] = OrderedDict()
-        for c in self.table.c:
-            c_copy = _copy(c, schema=schema)
-            c_copy.unique = c_copy.index = False
-            # ensure that the type object was copied,
-            # as we may need to modify it in-place
-            if isinstance(c.type, SchemaEventTarget):
-                assert c_copy.type is not c.type
-            self.columns[c.name] = c_copy
-        self.named_constraints: Dict[str, Constraint] = {}
-        self.unnamed_constraints = []
-        self.col_named_constraints = {}
-        self.indexes: Dict[str, Index] = {}
-        self.new_indexes: Dict[str, Index] = {}
-
-        for const in self.table.constraints:
-            if _is_type_bound(const):
-                continue
-            elif (
-                self.reflected
-                and isinstance(const, CheckConstraint)
-                and not const.name
-            ):
-                # TODO: we are skipping unnamed reflected CheckConstraint
-                # because
-                # we have no way to determine _is_type_bound() for these.
-                pass
-            elif constraint_name_string(const.name):
-                self.named_constraints[const.name] = const
-            else:
-                self.unnamed_constraints.append(const)
-
-        if not self.reflected:
-            for col in self.table.c:
-                for const in col.constraints:
-                    if const.name:
-                        self.col_named_constraints[const.name] = (col, const)
-
-        for idx in self.table.indexes:
-            self.indexes[idx.name] = idx  # type: ignore[index]
-
-        for k in self.table.kwargs:
-            self.table_kwargs.setdefault(k, self.table.kwargs[k])
+        pass
 
     def _adjust_self_columns_for_partial_reordering(self) -> None:
         pairs = set()
@@ -563,47 +513,7 @@ class ApplyBatchImpl:
         insert_before: Optional[str],
         insert_after: Optional[str],
     ) -> None:
-        index_cols = self.existing_ordering
-        col_indexes = {name: i for i, name in enumerate(index_cols)}
-
-        if not self.partial_reordering:
-            if insert_after:
-                if not insert_before:
-                    if insert_after in col_indexes:
-                        # insert after an existing column
-                        idx = col_indexes[insert_after] + 1
-                        if idx < len(index_cols):
-                            insert_before = index_cols[idx]
-                    else:
-                        # insert after a column that is also new
-                        insert_before = dict(self.add_col_ordering)[
-                            insert_after
-                        ]
-            if insert_before:
-                if not insert_after:
-                    if insert_before in col_indexes:
-                        # insert before an existing column
-                        idx = col_indexes[insert_before] - 1
-                        if idx >= 0:
-                            insert_after = index_cols[idx]
-                    else:
-                        # insert before a column that is also new
-                        insert_after = {
-                            b: a for a, b in self.add_col_ordering
-                        }[insert_before]
-
-        if insert_before:
-            self.add_col_ordering += ((colname, insert_before),)
-        if insert_after:
-            self.add_col_ordering += ((insert_after, colname),)
-
-        if (
-            not self.partial_reordering
-            and not insert_before
-            and not insert_after
-            and col_indexes
-        ):
-            self.add_col_ordering += ((index_cols[-1], colname),)
+        pass
 
     def add_column(
         self,
@@ -613,13 +523,7 @@ class ApplyBatchImpl:
         insert_after: Optional[str] = None,
         **kw,
     ) -> None:
-        self._setup_dependencies_for_add_column(
-            column.name, insert_before, insert_after
-        )
-        # we copy the column because operations.add_column()
-        # gives us a Column that is part of a Table already.
-        self.columns[column.name] = _copy(column, schema=self.table.schema)
-        self.column_transfers[column.name] = {}
+        pass
 
     def drop_column(
         self,
@@ -627,23 +531,7 @@ class ApplyBatchImpl:
         column: Union[ColumnClause[Any], Column[Any]],
         **kw,
     ) -> None:
-        if column.name in self.table.primary_key.columns:
-            _remove_column_from_collection(
-                self.table.primary_key.columns, column
-            )
-        del self.columns[column.name]
-        del self.column_transfers[column.name]
-        self.existing_ordering.remove(column.name)
-
-        # pop named constraints for Boolean/Enum for rename
-        if (
-            "existing_type" in kw
-            and isinstance(kw["existing_type"], SchemaEventTarget)
-            and kw["existing_type"].name  # type:ignore[attr-defined]
-        ):
-            self.named_constraints.pop(
-                kw["existing_type"].name, None  # type:ignore[attr-defined]
-            )
+        pass
 
     def create_column_comment(self, column):
         """the batch table creation function will issue create_column_comment
@@ -711,10 +599,7 @@ class ApplyBatchImpl:
         self.new_indexes[idx.name] = idx  # type: ignore[index]
 
     def drop_index(self, idx: Index) -> None:
-        try:
-            del self.indexes[idx.name]  # type: ignore[arg-type]
-        except KeyError:
-            raise ValueError("No such index: '%s'" % idx.name)
+        pass
 
     def rename_table(self, *arg, **kw):
         raise NotImplementedError("TODO")

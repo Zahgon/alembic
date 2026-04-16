@@ -44,25 +44,25 @@ class ComparisonResult(NamedTuple):
 
     @property
     def is_equal(self) -> bool:
-        return self.status == "equal"
+        pass
 
     @property
     def is_different(self) -> bool:
-        return self.status == "different"
+        pass
 
     @property
     def is_skip(self) -> bool:
-        return self.status == "skip"
+        pass
 
     @classmethod
     def Equal(cls) -> ComparisonResult:
         """the constraints are equal."""
-        return cls("equal", "The two constraints are equal")
+        pass
 
     @classmethod
     def Different(cls, reason: Union[str, Sequence[str]]) -> ComparisonResult:
         """the constraints are different for the provided reason(s)."""
-        return cls("different", ", ".join(util.to_list(reason)))
+        pass
 
     @classmethod
     def Skip(cls, reason: Union[str, Sequence[str]]) -> ComparisonResult:
@@ -72,7 +72,7 @@ class ComparisonResult(NamedTuple):
         considered equal, meaning that no migration command will be
         generated.
         """
-        return cls("skip", ", ".join(util.to_list(reason)))
+        pass
 
 
 class _constraint_sig(Generic[_C]):
@@ -104,11 +104,7 @@ class _constraint_sig(Generic[_C]):
     def compare_to_reflected(
         self, other: _constraint_sig[Any]
     ) -> ComparisonResult:
-        assert self.impl is other.impl
-        assert self._is_metadata
-        assert not other._is_metadata
-
-        return self._compare_to_reflected(other)
+        pass
 
     def _compare_to_reflected(
         self, other: _constraint_sig[_C]
@@ -127,17 +123,15 @@ class _constraint_sig(Generic[_C]):
         return sig
 
     def md_name_to_sql_name(self, context: AutogenContext) -> Optional[str]:
-        return sqla_compat._get_constraint_final_name(
-            self.const, context.dialect
-        )
+        pass
 
     @util.memoized_property
     def is_named(self):
-        return sqla_compat._constraint_is_named(self.const, self.impl.dialect)
+        pass
 
     @util.memoized_property
     def unnamed(self) -> Tuple[Any, ...]:
-        return self._sig
+        pass
 
     @util.memoized_property
     def unnamed_no_options(self) -> Tuple[Any, ...]:
@@ -145,7 +139,7 @@ class _constraint_sig(Generic[_C]):
 
     @util.memoized_property
     def _full_sig(self) -> Tuple[Any, ...]:
-        return (self.name,) + self.unnamed
+        pass
 
     def __eq__(self, other) -> bool:
         return self._full_sig == other._full_sig
@@ -180,19 +174,12 @@ class _uq_constraint_sig(_constraint_sig[UniqueConstraint]):
 
     @property
     def column_names(self) -> Tuple[str, ...]:
-        return tuple([col.name for col in self.const.columns])
+        pass
 
     def _compare_to_reflected(
         self, other: _constraint_sig[_C]
     ) -> ComparisonResult:
-        assert self._is_metadata
-        metadata_obj = self
-        conn_obj = other
-
-        assert is_uq_sig(conn_obj)
-        return self.impl.compare_unique_constraint(
-            metadata_obj.const, conn_obj.const
-        )
+        pass
 
 
 class _ix_constraint_sig(_constraint_sig[Index]):
@@ -216,34 +203,27 @@ class _ix_constraint_sig(_constraint_sig[Index]):
     def _compare_to_reflected(
         self, other: _constraint_sig[_C]
     ) -> ComparisonResult:
-        assert self._is_metadata
-        metadata_obj = self
-        conn_obj = other
-
-        assert is_index_sig(conn_obj)
-        return self.impl.compare_indexes(metadata_obj.const, conn_obj.const)
+        pass
 
     @util.memoized_property
     def has_expressions(self):
-        return sqla_compat.is_expression_index(self.const)
+        pass
 
     @util.memoized_property
     def column_names(self) -> Tuple[str, ...]:
-        return tuple([col.name for col in self.const.columns])
+        pass
 
     @util.memoized_property
     def column_names_optional(self) -> Tuple[Optional[str], ...]:
-        return tuple(
-            [getattr(col, "name", None) for col in self.const.expressions]
-        )
+        pass
 
     @util.memoized_property
     def is_named(self):
-        return True
+        pass
 
     @util.memoized_property
     def unnamed(self):
-        return (self.is_unique,) + self.column_names_optional
+        pass
 
 
 class _fk_constraint_sig(_constraint_sig[ForeignKeyConstraint]):
@@ -307,14 +287,7 @@ class _fk_constraint_sig(_constraint_sig[ForeignKeyConstraint]):
 
     @util.memoized_property
     def unnamed_no_options(self):
-        return (
-            self.source_schema,
-            self.source_table,
-            tuple(self.source_columns),
-            self.target_schema,
-            self.target_table,
-            tuple(self.target_columns),
-        )
+        pass
 
 
 def is_index_sig(sig: _constraint_sig) -> TypeGuard[_ix_constraint_sig]:
@@ -326,4 +299,4 @@ def is_uq_sig(sig: _constraint_sig) -> TypeGuard[_uq_constraint_sig]:
 
 
 def is_fk_sig(sig: _constraint_sig) -> TypeGuard[_fk_constraint_sig]:
-    return sig._is_fk
+    pass

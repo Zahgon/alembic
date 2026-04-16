@@ -170,15 +170,11 @@ class Config:
 
     @property
     def _config_file_path(self) -> Optional[Path]:
-        if self.config_file_name is None:
-            return None
-        return Path(self.config_file_name)
+        pass
 
     @property
     def _toml_file_path(self) -> Optional[Path]:
-        if self.toml_file_name is None:
-            return None
-        return Path(self.toml_file_name)
+        pass
 
     config_ini_section: str = None  # type:ignore[assignment]
     """Name of the config file section to read basic configuration
@@ -206,7 +202,7 @@ class Config:
             :paramref:`.Config.attributes`
 
         """
-        return {}
+        pass
 
     def print_stdout(self, text: str, *arg: Any) -> None:
         """Render a message to standard out.
@@ -223,13 +219,7 @@ class Config:
             Some Text arg
 
         """
-
-        if arg:
-            output = str(text) % arg
-        else:
-            output = str(text)
-
-        util.write_outstream(self.stdout, output, "\n", **self.messaging_opts)
+        pass
 
     @util.memoized_property
     def file_config(self) -> ConfigParser:
@@ -241,48 +231,13 @@ class Config:
         methods provide a possibly simpler interface.
 
         """
-
-        if self._config_file_path:
-            here = self._config_file_path.absolute().parent
-        else:
-            here = Path()
-        self.config_args["here"] = here.as_posix()
-        file_config = ConfigParser(self.config_args)
-
-        verbose = getattr(self.cmd_opts, "verbose", False)
-        if self._config_file_path:
-            compat.read_config_parser(file_config, [self._config_file_path])
-            if verbose:
-                log.info(
-                    "Loading config from file: %s", self._config_file_path
-                )
-        else:
-            file_config.add_section(self.config_ini_section)
-            if verbose:
-                log.info(
-                    "No config file provided; using in-memory default config"
-                )
-        return file_config
+        pass
 
     @util.memoized_property
     def toml_alembic_config(self) -> Mapping[str, Any]:
         """Return a dictionary of the [tool.alembic] section from
         pyproject.toml"""
-
-        if self._toml_file_path and self._toml_file_path.exists():
-
-            here = self._toml_file_path.absolute().parent
-            self.toml_args["here"] = here.as_posix()
-
-            with open(self._toml_file_path, "rb") as f:
-                toml_data = compat.tomllib.load(f)
-                data = toml_data.get("tool", {}).get("alembic", {})
-                if not isinstance(data, dict):
-                    raise util.CommandError("Incorrect TOML format")
-                return data
-
-        else:
-            return {}
+        pass
 
     def get_template_directory(self) -> str:
         """Return the directory where Alembic setup templates are found.
@@ -355,10 +310,10 @@ class Config:
          using the interpolation format.
 
         """
-        self.set_section_option(self.config_ini_section, name, value)
+        pass
 
     def remove_main_option(self, name: str) -> None:
-        self.file_config.remove_option(self.config_ini_section, name)
+        pass
 
     def set_section_option(self, section: str, name: str, value: str) -> None:
         """Set an option programmatically within the given section.
@@ -385,10 +340,7 @@ class Config:
          using the interpolation format.
 
         """
-
-        if not self.file_config.has_section(section):
-            self.file_config.add_section(section)
-        self.file_config.set(section, name, value)
+        pass
 
     def get_section_option(
         self, section: str, name: str, default: Optional[str] = None
@@ -524,12 +476,7 @@ class Config:
     @util.memoized_property
     def messaging_opts(self) -> MessagingOptions:
         """The messaging options."""
-        return cast(
-            MessagingOptions,
-            util.immutabledict(
-                {"quiet": getattr(self.cmd_opts, "quiet", False)}
-            ),
-        )
+        pass
 
     def _get_file_separator_char(self, *names: str) -> Optional[str]:
         for name in names:
@@ -849,62 +796,7 @@ class CommandLine:
     }
 
     def _generate_args(self, prog: Optional[str]) -> None:
-        parser = ArgumentParser(prog=prog)
-
-        parser.add_argument(
-            "--version", action="version", version="%%(prog)s %s" % __version__
-        )
-        parser.add_argument(
-            "-c",
-            "--config",
-            action="append",
-            help="Alternate config file; defaults to value of "
-            'ALEMBIC_CONFIG environment variable, or "alembic.ini". '
-            "May also refer to pyproject.toml file.  May be specified twice "
-            "to reference both files separately",
-        )
-        parser.add_argument(
-            "-n",
-            "--name",
-            type=str,
-            default="alembic",
-            help="Name of section in .ini file to use for Alembic config "
-            "(only applies to configparser config, not toml)",
-        )
-        parser.add_argument(
-            "-x",
-            action="append",
-            help="Additional arguments consumed by "
-            "custom env.py scripts, e.g. -x "
-            "setting1=somesetting -x setting2=somesetting",
-        )
-        parser.add_argument(
-            "--raiseerr",
-            action="store_true",
-            help="Raise a full stack trace on error",
-        )
-        parser.add_argument(
-            "-q",
-            "--quiet",
-            action="store_true",
-            help="Do not log to std output.",
-        )
-
-        self.subparsers = parser.add_subparsers()
-        alembic_commands = (
-            cast(CommandFunction, fn)
-            for fn in (getattr(command, name) for name in dir(command))
-            if (
-                inspect.isfunction(fn)
-                and fn.__name__[0] != "_"
-                and fn.__module__ == "alembic.command"
-            )
-        )
-
-        for fn in alembic_commands:
-            self.register_command(fn)
-
-        self.parser = parser
+        pass
 
     def register_command(self, fn: CommandFunction) -> None:
         """Registers a function as a CLI subcommand. The subcommand name
@@ -917,52 +809,10 @@ class CommandLine:
 
             :ref:`custom_commandline`
         """
-
-        positional, kwarg, help_text = self._inspect_function(fn)
-
-        subparser = self.subparsers.add_parser(fn.__name__, help=help_text)
-        subparser.set_defaults(cmd=(fn, positional, kwarg))
-
-        for arg in kwarg:
-            if arg in self._KWARGS_OPTS:
-                kwarg_opt = self._KWARGS_OPTS[arg]
-                args, opts = kwarg_opt[0:-1], kwarg_opt[-1]
-                subparser.add_argument(*args, **opts)  # type:ignore
-
-        for arg in positional:
-            opts = self._POSITIONAL_OPTS.get(arg, {})
-            subparser.add_argument(arg, **opts)  # type:ignore
+        pass
 
     def _inspect_function(self, fn: CommandFunction) -> tuple[Any, Any, str]:
-        spec = compat.inspect_getfullargspec(fn)
-        if spec[3] is not None:
-            positional = spec[0][1 : -len(spec[3])]
-            kwarg = spec[0][-len(spec[3]) :]
-        else:
-            positional = spec[0][1:]
-            kwarg = []
-
-        if fn in self._POSITIONAL_TRANSLATIONS:
-            positional = [
-                self._POSITIONAL_TRANSLATIONS[fn].get(name, name)
-                for name in positional
-            ]
-
-        # parse first line(s) of helptext without a line break
-        help_ = fn.__doc__
-        if help_:
-            help_lines = []
-            for line in help_.split("\n"):
-                if not line.strip():
-                    break
-                else:
-                    help_lines.append(line.strip())
-        else:
-            help_lines = []
-
-        help_text = " ".join(help_lines)
-
-        return positional, kwarg, help_text
+        pass
 
     def run_cmd(self, config: Config, options: Namespace) -> None:
         fn, positional, kwarg = options.cmd

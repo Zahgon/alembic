@@ -92,38 +92,7 @@ class Plugin:
     ) -> None:
         """Populate all current autogenerate comparison functions into
         a given PriorityDispatcher."""
-
-        exclude: set[Pattern[str]] = set()
-        include: dict[str, Pattern[str]] = {}
-
-        matched_expressions: set[str] = set()
-
-        for name in include_plugins:
-            if name.startswith("~"):
-                exclude.add(_make_re(name[1:]))
-            else:
-                include[name] = _make_re(name)
-
-        for plugin in _all_plugins.values():
-            if any(excl.match(plugin.name) for excl in exclude):
-                continue
-
-            include_matches = [
-                incl for incl in include if include[incl].match(plugin.name)
-            ]
-            if not include_matches:
-                continue
-            else:
-                matched_expressions.update(include_matches)
-
-            log.info("setting up autogenerate plugin %s", plugin.name)
-            comparators.populate_with(plugin.autogenerate_comparators)
-
-        never_matched = set(include).difference(matched_expressions)
-        if never_matched:
-            raise util.CommandError(
-                f"Did not locate plugins: {', '.join(never_matched)}"
-            )
+        pass
 
     @classmethod
     def setup_plugin_from_module(cls, module: ModuleType, name: str) -> None:

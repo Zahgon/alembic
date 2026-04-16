@@ -99,10 +99,7 @@ class Rewriter:
          of this writer, then the "other" writer, in succession.
 
         """
-        wr = self.__class__.__new__(self.__class__)
-        wr.__dict__.update(self.__dict__)
-        wr._chained += (other,)
-        return wr
+        pass
 
     def rewrites(
         self,
@@ -126,7 +123,7 @@ class Rewriter:
                 return op
 
         """
-        return self.dispatch.dispatch_for(operator)
+        pass
 
     def _rewrite(
         self,
@@ -168,26 +165,7 @@ class Rewriter:
         revision: _GetRevArg,
         directive: MigrationScript,
     ) -> None:
-        upgrade_ops_list: List[UpgradeOps] = []
-        for upgrade_ops in directive.upgrade_ops_list:
-            ret = self._traverse_for(context, revision, upgrade_ops)
-            if len(ret) != 1:
-                raise ValueError(
-                    "Can only return single object for UpgradeOps traverse"
-                )
-            upgrade_ops_list.append(ret[0])
-
-        directive.upgrade_ops = upgrade_ops_list
-
-        downgrade_ops_list: List[DowngradeOps] = []
-        for downgrade_ops in directive.downgrade_ops_list:
-            ret = self._traverse_for(context, revision, downgrade_ops)
-            if len(ret) != 1:
-                raise ValueError(
-                    "Can only return single object for DowngradeOps traverse"
-                )
-            downgrade_ops_list.append(ret[0])
-        directive.downgrade_ops = downgrade_ops_list
+        pass
 
     @_traverse.dispatch_for(ops.OpContainer)
     def _traverse_op_container(
@@ -196,7 +174,7 @@ class Rewriter:
         revision: _GetRevArg,
         directive: OpContainer,
     ) -> None:
-        self._traverse_list(context, revision, directive.ops)
+        pass
 
     @_traverse.dispatch_for(ops.MigrateOperation)
     def _traverse_any_directive(

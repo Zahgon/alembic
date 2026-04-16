@@ -50,7 +50,7 @@ if py312:
     def path_walk(
         path: Path, *, top_down: bool = True
     ) -> Iterator[tuple[Path, list[str], list[str]]]:
-        return Path.walk(path)
+        pass
 
     def path_relative_to(
         path: Path, other: Path, *, walk_up: bool = False
@@ -62,8 +62,7 @@ else:
     def path_walk(
         path: Path, *, top_down: bool = True
     ) -> Iterator[tuple[Path, list[str], list[str]]]:
-        for root, dirs, files in os.walk(path, topdown=top_down):
-            yield Path(root), dirs, files
+        pass
 
     def path_relative_to(
         path: Path, other: Path, *, walk_up: bool = False
@@ -100,7 +99,7 @@ def importlib_metadata_get(group: str) -> Sequence[EntryPoint]:
     still in this module for compatibility reasons.
 
     """
-    return metadata.entry_points().select(group=group)
+    pass
 
 
 def formatannotation_fwdref(
@@ -127,4 +126,4 @@ def read_config_parser(
     file_config: ConfigParser,
     file_argument: list[str | os.PathLike[str]],
 ) -> list[str]:
-    return file_config.read(file_argument, encoding="locale")
+    pass

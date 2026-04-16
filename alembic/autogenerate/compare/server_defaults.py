@@ -32,20 +32,7 @@ log = logging.getLogger(__name__)
 def _render_server_default_for_compare(
     metadata_default: Optional[Any], autogen_context: AutogenContext
 ) -> Optional[str]:
-    if isinstance(metadata_default, sa_schema.DefaultClause):
-        if isinstance(metadata_default.arg, str):
-            metadata_default = metadata_default.arg
-        else:
-            metadata_default = str(
-                metadata_default.arg.compile(
-                    dialect=autogen_context.dialect,
-                    compile_kwargs={"literal_binds": True},
-                )
-            )
-    if isinstance(metadata_default, str):
-        return metadata_default
-    else:
-        return None
+    pass
 
 
 def _normalize_computed_default(sqltext: str) -> str:
@@ -54,8 +41,7 @@ def _normalize_computed_default(sqltext: str) -> str:
     so filter out most forms of variability from the SQL text.
 
     """
-
-    return re.sub(r"[ \(\)'\"`\[\]\t\r\n]", "", sqltext).lower()
+    pass
 
 
 def _compare_computed_default(
@@ -68,56 +54,11 @@ def _compare_computed_default(
     metadata_col: Column[Any],
 ) -> PriorityDispatchResult:
 
-    metadata_default = metadata_col.server_default
-    conn_col_default = conn_col.server_default
-    if conn_col_default is None and metadata_default is None:
-        return PriorityDispatchResult.CONTINUE
-
-    if sqla_compat._server_default_is_computed(
-        conn_col_default
-    ) and not sqla_compat._server_default_is_computed(metadata_default):
-        _warn_computed_not_supported(tname, cname)
-        return PriorityDispatchResult.STOP
-
-    if not sqla_compat._server_default_is_computed(metadata_default):
-        return PriorityDispatchResult.CONTINUE
-
-    rendered_metadata_default = str(
-        cast(sa_schema.Computed, metadata_col.server_default).sqltext.compile(
-            dialect=autogen_context.dialect,
-            compile_kwargs={"literal_binds": True},
-        )
-    )
-
-    # since we cannot change computed columns, we do only a crude comparison
-    # here where we try to eliminate syntactical differences in order to
-    # get a minimal comparison just to emit a warning.
-
-    rendered_metadata_default = _normalize_computed_default(
-        rendered_metadata_default
-    )
-
-    if isinstance(conn_col.server_default, sa_schema.Computed):
-        rendered_conn_default = str(
-            conn_col.server_default.sqltext.compile(
-                dialect=autogen_context.dialect,
-                compile_kwargs={"literal_binds": True},
-            )
-        )
-        rendered_conn_default = _normalize_computed_default(
-            rendered_conn_default
-        )
-    else:
-        rendered_conn_default = ""
-
-    if rendered_metadata_default != rendered_conn_default:
-        _warn_computed_not_supported(tname, cname)
-
-    return PriorityDispatchResult.STOP
+    pass
 
 
 def _warn_computed_not_supported(tname: str, cname: str) -> None:
-    util.warn("Computed default on %s.%s cannot be modified" % (tname, cname))
+    pass
 
 
 def _compare_identity_default(
@@ -136,45 +77,7 @@ def _compare_identity_default(
     ),
 ) -> PriorityDispatchResult:
 
-    metadata_default = metadata_col.server_default
-    conn_col_default = conn_col.server_default
-    if (
-        conn_col_default is None
-        and metadata_default is None
-        or not sqla_compat._server_default_is_identity(
-            metadata_default, conn_col_default
-        )
-    ):
-        return PriorityDispatchResult.CONTINUE
-
-    assert isinstance(
-        metadata_col.server_default,
-        (sa_schema.Identity, sa_schema.Sequence, NoneType),
-    )
-    assert isinstance(
-        conn_col.server_default,
-        (sa_schema.Identity, sa_schema.Sequence, NoneType),
-    )
-
-    impl = autogen_context.migration_context.impl
-    diff, _, is_alter = impl._compare_identity_default(  # type: ignore[no-untyped-call]  # noqa: E501
-        metadata_col.server_default, conn_col.server_default
-    )
-
-    if is_alter:
-        alter_column_op.modify_server_default = metadata_default
-        if diff:
-            log.info(
-                "Detected server default on column '%s.%s': "
-                "identity options attributes %s",
-                tname,
-                cname,
-                sorted(diff),
-            )
-
-            return PriorityDispatchResult.STOP
-
-    return PriorityDispatchResult.CONTINUE
+    pass
 
 
 def _user_compare_server_default(
@@ -187,52 +90,7 @@ def _user_compare_server_default(
     metadata_col: Column[Any],
 ) -> PriorityDispatchResult:
 
-    metadata_default = metadata_col.server_default
-    conn_col_default = conn_col.server_default
-    if conn_col_default is None and metadata_default is None:
-        return PriorityDispatchResult.CONTINUE
-
-    alter_column_op.existing_server_default = conn_col_default
-
-    migration_context = autogen_context.migration_context
-
-    if migration_context._user_compare_server_default is False:
-        return PriorityDispatchResult.STOP
-
-    if not callable(migration_context._user_compare_server_default):
-        return PriorityDispatchResult.CONTINUE
-
-    rendered_metadata_default = _render_server_default_for_compare(
-        metadata_default, autogen_context
-    )
-    rendered_conn_default = (
-        cast(Any, conn_col_default).arg.text if conn_col_default else None
-    )
-
-    is_diff = migration_context._user_compare_server_default(
-        migration_context,
-        conn_col,
-        metadata_col,
-        rendered_conn_default,
-        metadata_col.server_default,
-        rendered_metadata_default,
-    )
-    if is_diff:
-        alter_column_op.modify_server_default = metadata_default
-        log.info(
-            "User defined function %s detected "
-            "server default on column '%s.%s'",
-            migration_context._user_compare_server_default,
-            tname,
-            cname,
-        )
-        return PriorityDispatchResult.STOP
-    elif is_diff is False:
-        # if user compare server_default returns False and not None,
-        # it means "dont do any more server_default comparison"
-        return PriorityDispatchResult.STOP
-
-    return PriorityDispatchResult.CONTINUE
+    pass
 
 
 def _dialect_impl_compare_server_default(
@@ -251,46 +109,7 @@ def _dialect_impl_compare_server_default(
     implemented this method.
 
     """
-    metadata_default = metadata_col.server_default
-    conn_col_default = conn_col.server_default
-    if conn_col_default is None and metadata_default is None:
-        return PriorityDispatchResult.CONTINUE
-
-    # this is already done by _user_compare_server_default,
-    # but doing it here also for unit tests that want to call
-    # _dialect_impl_compare_server_default directly
-    alter_column_op.existing_server_default = conn_col_default
-
-    if not isinstance(
-        metadata_default, (DefaultClause, NoneType)
-    ) or not isinstance(conn_col_default, (DefaultClause, NoneType)):
-        return PriorityDispatchResult.CONTINUE
-
-    migration_context = autogen_context.migration_context
-
-    rendered_metadata_default = _render_server_default_for_compare(
-        metadata_default, autogen_context
-    )
-    rendered_conn_default = (
-        cast(Any, conn_col_default).arg.text if conn_col_default else None
-    )
-
-    is_diff = migration_context.impl.compare_server_default(  # type: ignore[no-untyped-call]  # noqa: E501
-        conn_col,
-        metadata_col,
-        rendered_metadata_default,
-        rendered_conn_default,
-    )
-    if is_diff:
-        alter_column_op.modify_server_default = metadata_default
-        log.info(
-            "Dialect impl %s detected server default on column '%s.%s'",
-            migration_context.impl,
-            tname,
-            cname,
-        )
-        return PriorityDispatchResult.STOP
-    return PriorityDispatchResult.CONTINUE
+    pass
 
 
 def _setup_autoincrement(
@@ -302,14 +121,7 @@ def _setup_autoincrement(
     conn_col: Column[Any],
     metadata_col: Column[Any],
 ) -> PriorityDispatchResult:
-    if metadata_col.table._autoincrement_column is metadata_col:
-        alter_column_op.kw["autoincrement"] = True
-    elif metadata_col.autoincrement is True:
-        alter_column_op.kw["autoincrement"] = True
-    elif metadata_col.autoincrement is False:
-        alter_column_op.kw["autoincrement"] = False
-
-    return PriorityDispatchResult.CONTINUE
+    pass
 
 
 def setup(plugin: Plugin) -> None:

@@ -31,25 +31,7 @@ def _compare_type_setup(
     metadata_col: Column[Any],
 ) -> bool:
 
-    conn_type = conn_col.type
-    alter_column_op.existing_type = conn_type
-    metadata_type = metadata_col.type
-    if conn_type._type_affinity is sqltypes.NullType:
-        log.info(
-            "Couldn't determine database type for column '%s.%s'",
-            tname,
-            cname,
-        )
-        return False
-    if metadata_type._type_affinity is sqltypes.NullType:
-        log.info(
-            "Column '%s.%s' has no type within the model; can't compare",
-            tname,
-            cname,
-        )
-        return False
-
-    return True
+    pass
 
 
 def _user_compare_type(
@@ -62,42 +44,7 @@ def _user_compare_type(
     metadata_col: Column[Any],
 ) -> PriorityDispatchResult:
 
-    migration_context = autogen_context.migration_context
-
-    if migration_context._user_compare_type is False:
-        return PriorityDispatchResult.STOP
-
-    if not _compare_type_setup(
-        alter_column_op, tname, cname, conn_col, metadata_col
-    ):
-        return PriorityDispatchResult.CONTINUE
-
-    if not callable(migration_context._user_compare_type):
-        return PriorityDispatchResult.CONTINUE
-
-    is_diff = migration_context._user_compare_type(
-        migration_context,
-        conn_col,
-        metadata_col,
-        conn_col.type,
-        metadata_col.type,
-    )
-    if is_diff:
-        alter_column_op.modify_type = metadata_col.type
-        log.info(
-            "Detected type change from %r to %r on '%s.%s'",
-            conn_col.type,
-            metadata_col.type,
-            tname,
-            cname,
-        )
-        return PriorityDispatchResult.STOP
-    elif is_diff is False:
-        # if user compare type returns False and not None,
-        # it means "dont do any more type comparison"
-        return PriorityDispatchResult.STOP
-
-    return PriorityDispatchResult.CONTINUE
+    pass
 
 
 def _dialect_impl_compare_type(
@@ -110,26 +57,7 @@ def _dialect_impl_compare_type(
     metadata_col: Column[Any],
 ) -> PriorityDispatchResult:
 
-    if not _compare_type_setup(
-        alter_column_op, tname, cname, conn_col, metadata_col
-    ):
-        return PriorityDispatchResult.CONTINUE
-
-    migration_context = autogen_context.migration_context
-    is_diff = migration_context.impl.compare_type(conn_col, metadata_col)
-
-    if is_diff:
-        alter_column_op.modify_type = metadata_col.type
-        log.info(
-            "Detected type change from %r to %r on '%s.%s'",
-            conn_col.type,
-            metadata_col.type,
-            tname,
-            cname,
-        )
-        return PriorityDispatchResult.STOP
-
-    return PriorityDispatchResult.CONTINUE
+    pass
 
 
 def setup(plugin: Plugin) -> None:

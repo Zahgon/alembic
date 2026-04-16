@@ -141,7 +141,7 @@ class DefaultImpl(metaclass=ImplMeta):
 
     @classmethod
     def get_by_dialect(cls, dialect: Dialect) -> Type[DefaultImpl]:
-        return _impls[dialect.name]
+        pass
 
     def static_output(self, text: str) -> None:
         assert self.output_buffer is not None
@@ -167,20 +167,7 @@ class DefaultImpl(metaclass=ImplMeta):
         .. versionadded:: 1.14
 
         """
-        vt = Table(
-            version_table,
-            MetaData(),
-            Column("version_num", String(32), nullable=False),
-            schema=version_table_schema,
-        )
-        if version_table_pk:
-            vt.append_constraint(
-                PrimaryKeyConstraint(
-                    "version_num", name=f"{version_table}_pkc"
-                )
-            )
-
-        return vt
+        pass
 
     def requires_recreate_in_batch(
         self, batch_op: BatchOperationsImpl
@@ -208,7 +195,7 @@ class DefaultImpl(metaclass=ImplMeta):
 
     @property
     def bind(self) -> Optional[Connection]:
-        return self.connection
+        pass
 
     def _exec(
         self,
@@ -389,16 +376,7 @@ class DefaultImpl(metaclass=ImplMeta):
         inline_references: Optional[bool] = None,
         inline_primary_key: Optional[bool] = None,
     ) -> None:
-        self._exec(
-            base.AddColumn(
-                table_name,
-                column,
-                schema=schema,
-                if_not_exists=if_not_exists,
-                inline_references=inline_references,
-                inline_primary_key=inline_primary_key,
-            )
-        )
+        pass
 
     def drop_column(
         self,
@@ -409,11 +387,7 @@ class DefaultImpl(metaclass=ImplMeta):
         if_exists: Optional[bool] = None,
         **kw,
     ) -> None:
-        self._exec(
-            base.DropColumn(
-                table_name, column, schema=schema, if_exists=if_exists
-            )
-        )
+        pass
 
     def add_constraint(self, const: Any, **kw: Any) -> None:
         if const._create_rule is None or const._create_rule(self):
@@ -474,13 +448,13 @@ class DefaultImpl(metaclass=ImplMeta):
         self._exec(schema.SetTableComment(table))
 
     def drop_table_comment(self, table: Table) -> None:
-        self._exec(schema.DropTableComment(table))
+        pass
 
     def create_column_comment(self, column: Column[Any]) -> None:
         self._exec(schema.SetColumnComment(column))
 
     def drop_index(self, index: Index, **kw: Any) -> None:
-        self._exec(schema.DropIndex(index, **kw))
+        pass
 
     def bulk_insert(
         self,
@@ -488,99 +462,15 @@ class DefaultImpl(metaclass=ImplMeta):
         rows: List[dict],
         multiinsert: bool = True,
     ) -> None:
-        if not isinstance(rows, list):
-            raise TypeError("List expected")
-        elif rows and not isinstance(rows[0], dict):
-            raise TypeError("List of dictionaries expected")
-        if self.as_sql:
-            for row in rows:
-                self._exec(
-                    table.insert()
-                    .inline()
-                    .values(
-                        **{
-                            k: (
-                                sqla_compat._literal_bindparam(
-                                    k, v, type_=table.c[k].type
-                                )
-                                if not isinstance(
-                                    v, sqla_compat._literal_bindparam
-                                )
-                                else v
-                            )
-                            for k, v in row.items()
-                        }
-                    )
-                )
-        else:
-            if rows:
-                if multiinsert:
-                    self._exec(table.insert().inline(), multiparams=rows)
-                else:
-                    for row in rows:
-                        self._exec(table.insert().inline().values(**row))
+        pass
 
     def _tokenize_column_type(self, column: Column) -> Params:
-        definition: str
-        definition = self.dialect.type_compiler.process(column.type).lower()
-
-        # tokenize the SQLAlchemy-generated version of a type, so that
-        # the two can be compared.
-        #
-        # examples:
-        # NUMERIC(10, 5)
-        # TIMESTAMP WITH TIMEZONE
-        # INTEGER UNSIGNED
-        # INTEGER (10) UNSIGNED
-        # INTEGER(10) UNSIGNED
-        # varchar character set utf8
-        #
-
-        tokens: List[str] = re.findall(r"[\w\-_]+|\(.+?\)", definition)
-
-        term_tokens: List[str] = []
-        paren_term = None
-
-        for token in tokens:
-            if re.match(r"^\(.*\)$", token):
-                paren_term = token
-            else:
-                term_tokens.append(token)
-
-        params = Params(term_tokens[0], term_tokens[1:], [], {})
-
-        if paren_term:
-            term: str
-            for term in re.findall("[^(),]+", paren_term):
-                if "=" in term:
-                    key, val = term.split("=")
-                    params.kwargs[key.strip()] = val.strip()
-                else:
-                    params.args.append(term.strip())
-
-        return params
+        pass
 
     def _column_types_match(
         self, inspector_params: Params, metadata_params: Params
     ) -> bool:
-        if inspector_params.token0 == metadata_params.token0:
-            return True
-
-        synonyms = [{t.lower() for t in batch} for batch in self.type_synonyms]
-        inspector_all_terms = " ".join(
-            [inspector_params.token0] + inspector_params.tokens
-        )
-        metadata_all_terms = " ".join(
-            [metadata_params.token0] + metadata_params.tokens
-        )
-
-        for batch in synonyms:
-            if {inspector_all_terms, metadata_all_terms}.issubset(batch) or {
-                inspector_params.token0,
-                metadata_params.token0,
-            }.issubset(batch):
-                return True
-        return False
+        pass
 
     def _column_args_match(
         self, inspected_params: Params, meta_params: Params
@@ -590,30 +480,7 @@ class DefaultImpl(metaclass=ImplMeta):
         we want to make sure they are the same. However, if only one
         specifies it, dont flag it for being less specific
         """
-
-        if (
-            len(meta_params.tokens) == len(inspected_params.tokens)
-            and meta_params.tokens != inspected_params.tokens
-        ):
-            return False
-
-        if (
-            len(meta_params.args) == len(inspected_params.args)
-            and meta_params.args != inspected_params.args
-        ):
-            return False
-
-        insp = " ".join(inspected_params.tokens).lower()
-        meta = " ".join(meta_params.tokens).lower()
-
-        for reg in self.type_arg_extract:
-            mi = re.search(reg, insp)
-            mm = re.search(reg, meta)
-
-            if mi and mm and mi.group(1) != mm.group(1):
-                return False
-
-        return True
+        pass
 
     def compare_type(
         self, inspector_column: Column[Any], metadata_column: Column
@@ -622,14 +489,7 @@ class DefaultImpl(metaclass=ImplMeta):
         columns. Takes impl.type_synonyms into account between retrospected
         and metadata types
         """
-        inspector_params = self._tokenize_column_type(inspector_column)
-        metadata_params = self._tokenize_column_type(metadata_column)
-
-        if not self._column_types_match(inspector_params, metadata_params):
-            return True
-        if not self._column_args_match(inspector_params, metadata_params):
-            return True
-        return False
+        pass
 
     def compare_server_default(
         self,
@@ -638,7 +498,7 @@ class DefaultImpl(metaclass=ImplMeta):
         rendered_metadata_default,
         rendered_inspector_default,
     ):
-        return rendered_inspector_default != rendered_metadata_default
+        pass
 
     def correct_for_autogen_constraints(
         self,
@@ -662,12 +522,7 @@ class DefaultImpl(metaclass=ImplMeta):
         index expression, etc.
 
         """
-
-        compile_kw = {"literal_binds": True, "include_table": False}
-
-        return str(
-            expr.compile(dialect=self.dialect, compile_kwargs=compile_kw)
-        )
+        pass
 
     def _compat_autogen_column_reflect(self, inspector: Inspector) -> Callable:
         return self.autogen_column_reflect
@@ -719,55 +574,27 @@ class DefaultImpl(metaclass=ImplMeta):
     def render_type(
         self, type_obj: TypeEngine, autogen_context: AutogenContext
     ) -> Union[str, Literal[False]]:
-        return False
+        pass
 
     def _compare_identity_default(self, metadata_identity, inspector_identity):
         # ignored contains the attributes that were not considered
         # because assumed to their default values in the db.
-        diff, ignored = _compare_identity_options(
-            metadata_identity,
-            inspector_identity,
-            schema.Identity(),
-            skip={"always"},
-        )
-
-        meta_always = getattr(metadata_identity, "always", None)
-        inspector_always = getattr(inspector_identity, "always", None)
-        # None and False are the same in this comparison
-        if bool(meta_always) != bool(inspector_always):
-            diff.add("always")
-
-        diff.difference_update(self.identity_attrs_ignore)
-
-        # returns 3 values:
-        return (
-            # different identity attributes
-            diff,
-            # ignored identity attributes
-            ignored,
-            # if the two identity should be considered different
-            bool(diff) or bool(metadata_identity) != bool(inspector_identity),
-        )
+        pass
 
     def _compare_index_unique(
         self, metadata_index: Index, reflected_index: Index
     ) -> Optional[str]:
-        conn_unique = bool(reflected_index.unique)
-        meta_unique = bool(metadata_index.unique)
-        if conn_unique != meta_unique:
-            return f"unique={conn_unique} to unique={meta_unique}"
-        else:
-            return None
+        pass
 
     def _create_metadata_constraint_sig(
         self, constraint: _autogen._C, **opts: Any
     ) -> _constraint_sig[_autogen._C]:
-        return _constraint_sig.from_constraint(True, self, constraint, **opts)
+        pass
 
     def _create_reflected_constraint_sig(
         self, constraint: _autogen._C, **opts: Any
     ) -> _constraint_sig[_autogen._C]:
-        return _constraint_sig.from_constraint(False, self, constraint, **opts)
+        pass
 
     def compare_indexes(
         self,
@@ -779,38 +606,7 @@ class DefaultImpl(metaclass=ImplMeta):
 
         This method returns a ``ComparisonResult``.
         """
-        msg: List[str] = []
-        unique_msg = self._compare_index_unique(
-            metadata_index, reflected_index
-        )
-        if unique_msg:
-            msg.append(unique_msg)
-        m_sig = self._create_metadata_constraint_sig(metadata_index)
-        r_sig = self._create_reflected_constraint_sig(reflected_index)
-
-        assert _autogen.is_index_sig(m_sig)
-        assert _autogen.is_index_sig(r_sig)
-
-        # The assumption is that the index have no expression
-        for sig in m_sig, r_sig:
-            if sig.has_expressions:
-                log.warning(
-                    "Generating approximate signature for index %s. "
-                    "The dialect "
-                    "implementation should either skip expression indexes "
-                    "or provide a custom implementation.",
-                    sig.const,
-                )
-
-        if m_sig.column_names != r_sig.column_names:
-            msg.append(
-                f"expression {r_sig.column_names} to {m_sig.column_names}"
-            )
-
-        if msg:
-            return ComparisonResult.Different(msg)
-        else:
-            return ComparisonResult.Equal()
+        pass
 
     def compare_unique_constraint(
         self,
@@ -824,43 +620,15 @@ class DefaultImpl(metaclass=ImplMeta):
 
         This method returns a ``ComparisonResult``.
         """
-        metadata_tup = self._create_metadata_constraint_sig(
-            metadata_constraint
-        )
-        reflected_tup = self._create_reflected_constraint_sig(
-            reflected_constraint
-        )
-
-        meta_sig = metadata_tup.unnamed
-        conn_sig = reflected_tup.unnamed
-        if conn_sig != meta_sig:
-            return ComparisonResult.Different(
-                f"expression {conn_sig} to {meta_sig}"
-            )
-        else:
-            return ComparisonResult.Equal()
+        pass
 
     def _skip_functional_indexes(self, metadata_indexes, conn_indexes):
-        conn_indexes_by_name = {c.name: c for c in conn_indexes}
-
-        for idx in list(metadata_indexes):
-            if idx.name in conn_indexes_by_name:
-                continue
-            iex = sqla_compat.is_expression_index(idx)
-            if iex:
-                util.warn(
-                    "autogenerate skipping metadata-specified "
-                    "expression-based index "
-                    f"{idx.name!r}; dialect {self.__dialect__!r} under "
-                    f"SQLAlchemy {sqla_compat.sqlalchemy_version} can't "
-                    "reflect these indexes so they can't be compared"
-                )
-                metadata_indexes.discard(idx)
+        pass
 
     def adjust_reflected_dialect_options(
         self, reflected_object: _ReflectedConstraint, kind: str
     ) -> Dict[str, Any]:
-        return reflected_object.get("dialect_options", {})  # type: ignore[return-value]   # noqa: E501
+        pass
 
 
 class Params(NamedTuple):
@@ -879,43 +647,4 @@ def _compare_identity_options(
     # this can be used for identity or sequence compare.
     # default_io is an instance of IdentityOption with all attributes to the
     # default value.
-    meta_d = sqla_compat._get_identity_options_dict(metadata_io)
-    insp_d = sqla_compat._get_identity_options_dict(inspector_io)
-
-    diff = set()
-    ignored_attr = set()
-
-    def check_dicts(
-        meta_dict: Mapping[str, Any],
-        insp_dict: Mapping[str, Any],
-        default_dict: Mapping[str, Any],
-        attrs: Iterable[str],
-    ):
-        for attr in set(attrs).difference(skip):
-            meta_value = meta_dict.get(attr)
-            insp_value = insp_dict.get(attr)
-            if insp_value != meta_value:
-                default_value = default_dict.get(attr)
-                if meta_value == default_value:
-                    ignored_attr.add(attr)
-                else:
-                    diff.add(attr)
-
-    check_dicts(
-        meta_d,
-        insp_d,
-        sqla_compat._get_identity_options_dict(default_io),
-        set(meta_d).union(insp_d),
-    )
-    if sqla_compat.identity_has_dialect_kwargs:
-        assert hasattr(default_io, "dialect_kwargs")
-        # use only the dialect kwargs in inspector_io since metadata_io
-        # can have options for many backends
-        check_dicts(
-            getattr(metadata_io, "dialect_kwargs", {}),
-            getattr(inspector_io, "dialect_kwargs", {}),
-            default_io.dialect_kwargs,
-            getattr(inspector_io, "dialect_kwargs", {}),
-        )
-
-    return diff, ignored_attr
+    pass

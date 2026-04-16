@@ -190,79 +190,41 @@ class ColumnComment(AlterColumn):
 def visit_rename_table(
     element: RenameTable, compiler: DDLCompiler, **kw
 ) -> str:
-    return "%s RENAME TO %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        format_table_name(compiler, element.new_table_name, element.schema),
-    )
+    pass
 
 
 @compiles(AddColumn)
 def visit_add_column(element: AddColumn, compiler: DDLCompiler, **kw) -> str:
-    return "%s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        add_column(
-            compiler,
-            element.column,
-            if_not_exists=element.if_not_exists,
-            inline_references=element.inline_references,
-            inline_primary_key=element.inline_primary_key,
-            **kw,
-        ),
-    )
+    pass
 
 
 @compiles(DropColumn)
 def visit_drop_column(element: DropColumn, compiler: DDLCompiler, **kw) -> str:
-    return "%s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        drop_column(
-            compiler, element.column.name, if_exists=element.if_exists, **kw
-        ),
-    )
+    pass
 
 
 @compiles(ColumnNullable)
 def visit_column_nullable(
     element: ColumnNullable, compiler: DDLCompiler, **kw
 ) -> str:
-    return "%s %s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        alter_column(compiler, element.column_name),
-        "DROP NOT NULL" if element.nullable else "SET NOT NULL",
-    )
+    pass
 
 
 @compiles(ColumnType)
 def visit_column_type(element: ColumnType, compiler: DDLCompiler, **kw) -> str:
-    return "%s %s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        alter_column(compiler, element.column_name),
-        "TYPE %s" % format_type(compiler, element.type_),
-    )
+    pass
 
 
 @compiles(ColumnName)
 def visit_column_name(element: ColumnName, compiler: DDLCompiler, **kw) -> str:
-    return "%s RENAME %s TO %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        format_column_name(compiler, element.column_name),
-        format_column_name(compiler, element.newname),
-    )
+    pass
 
 
 @compiles(ColumnDefault)
 def visit_column_default(
     element: ColumnDefault, compiler: DDLCompiler, **kw
 ) -> str:
-    return "%s %s %s" % (
-        alter_table(compiler, element.table_name, element.schema),
-        alter_column(compiler, element.column_name),
-        (
-            "SET DEFAULT %s" % format_server_default(compiler, element.default)
-            if element.default is not None
-            else "DROP DEFAULT"
-        ),
-    )
+    pass
 
 
 @compiles(ComputedColumnDefault)
@@ -343,10 +305,7 @@ def alter_table(
 def drop_column(
     compiler: DDLCompiler, name: str, if_exists: Optional[bool] = None, **kw
 ) -> str:
-    return "DROP COLUMN %s%s" % (
-        "IF EXISTS " if if_exists else "",
-        format_column_name(compiler, name),
-    )
+    pass
 
 
 def alter_column(compiler: DDLCompiler, name: str) -> str:
@@ -361,46 +320,4 @@ def add_column(
     inline_primary_key: Optional[bool] = None,
     **kw,
 ) -> str:
-    text = "ADD COLUMN %s%s" % (
-        "IF NOT EXISTS " if if_not_exists else "",
-        compiler.get_column_specification(column, **kw),
-    )
-
-    if inline_primary_key and column.primary_key:
-        text += " PRIMARY KEY"
-
-    # Handle inline REFERENCES if requested
-    # Only render inline if there's exactly one foreign key AND the
-    # ForeignKeyConstraint is single-column, to avoid non-deterministic
-    # behavior with sets and to ensure proper syntax
-    if (
-        inline_references
-        and len(column.foreign_keys) == 1
-        and (fk := list(column.foreign_keys)[0])
-        and fk.constraint is not None
-        and len(fk.constraint.columns) == 1
-    ):
-        ref_col = fk.column
-        ref_table = ref_col.table
-
-        # Format with proper quoting
-        if ref_table.schema:
-            table_name = "%s.%s" % (
-                compiler.preparer.quote_schema(ref_table.schema),
-                compiler.preparer.quote(ref_table.name),
-            )
-        else:
-            table_name = compiler.preparer.quote(ref_table.name)
-
-        text += " REFERENCES %s (%s)" % (
-            table_name,
-            compiler.preparer.quote(ref_col.name),
-        )
-
-    const = " ".join(
-        compiler.process(constraint) for constraint in column.constraints
-    )
-    if const:
-        text += " " + const
-
-    return text
+    pass

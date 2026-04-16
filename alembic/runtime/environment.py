@@ -241,10 +241,10 @@ class EnvironmentContext(util.ModuleClsProxy):
         has first been made available via :meth:`.configure`.
 
         """
-        return self.get_context().impl.transactional_ddl
+        pass
 
     def requires_connection(self) -> bool:
-        return not self.is_offline_mode()
+        pass
 
     def get_head_revision(self) -> _RevNumber:
         """Return the hex identifier of the 'head' script revision.
@@ -259,7 +259,7 @@ class EnvironmentContext(util.ModuleClsProxy):
         .. seealso:: :meth:`.EnvironmentContext.get_head_revisions`
 
         """
-        return self.script.as_revision_number("head")
+        pass
 
     def get_head_revisions(self) -> _RevNumber:
         """Return the hex identifier of the 'heads' script revision(s).
@@ -271,7 +271,7 @@ class EnvironmentContext(util.ModuleClsProxy):
         has been configured.
 
         """
-        return self.script.as_revision_number("heads")
+        pass
 
     def get_starting_revision_argument(self) -> _RevNumber:
         """Return the 'starting revision' argument,
@@ -285,22 +285,7 @@ class EnvironmentContext(util.ModuleClsProxy):
         has been configured.
 
         """
-        if self._migration_context is not None:
-            return self.script.as_revision_number(
-                self.get_context()._start_from_rev
-            )
-        elif "starting_rev" in self.context_opts:
-            return self.script.as_revision_number(
-                self.context_opts["starting_rev"]
-            )
-        else:
-            # this should raise only in the case that a command
-            # is being run where the "starting rev" is never applicable;
-            # this is to catch scripts which rely upon this in
-            # non-sql mode or similar
-            raise util.CommandError(
-                "No starting revision argument is available."
-            )
+        pass
 
     def get_revision_argument(self) -> _RevNumber:
         """Get the 'destination' revision argument.
@@ -316,9 +301,7 @@ class EnvironmentContext(util.ModuleClsProxy):
         has been configured.
 
         """
-        return self.script.as_revision_number(
-            self.context_opts["destination_rev"]
-        )
+        pass
 
     def get_tag_argument(self) -> Optional[str]:
         """Return the value passed for the ``--tag`` argument, if any.
@@ -338,7 +321,7 @@ class EnvironmentContext(util.ModuleClsProxy):
             line.
 
         """
-        return self.context_opts.get("tag", None)
+        pass
 
     @overload
     def get_x_argument(self, as_dictionary: Literal[False]) -> List[str]: ...
@@ -398,18 +381,7 @@ class EnvironmentContext(util.ModuleClsProxy):
             :attr:`.Config.cmd_opts`
 
         """
-        if self.config.cmd_opts is not None:
-            value = self.config.cmd_opts.x or []
-        else:
-            value = []
-        if as_dictionary:
-            dict_value = {}
-            for arg in value:
-                x_key, _, x_value = arg.partition("=")
-                dict_value[x_key] = x_value
-            value = dict_value
-
-        return value
+        pass
 
     def configure(
         self,
@@ -1071,4 +1043,4 @@ class EnvironmentContext(util.ModuleClsProxy):
         return self.get_context().bind  # type: ignore[return-value]
 
     def get_impl(self) -> DefaultImpl:
-        return self.get_context().impl
+        pass

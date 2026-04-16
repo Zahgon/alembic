@@ -105,8 +105,7 @@ class AddConstraintOp(MigrateOperation):
         cls, type_: str
     ) -> Callable[[Type[_AC]], Type[_AC]]:
         def go(klass: Type[_AC]) -> Type[_AC]:
-            cls.add_constraint_ops.dispatch_for(type_)(klass.from_constraint)
-            return klass
+            pass
 
         return go
 
@@ -252,13 +251,7 @@ class DropConstraintOp(MigrateOperation):
             :meth:`.Operations.drop_constraint`
 
         """
-        op = cls(
-            constraint_name,
-            operations.impl.table_name,
-            type_=type_,
-            schema=operations.impl.schema,
-        )
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("create_primary_key")
@@ -355,8 +348,7 @@ class CreatePrimaryKeyOp(AddConstraintOp):
          :class:`~sqlalchemy.sql.elements.quoted_name`.
 
         """
-        op = cls(constraint_name, table_name, columns, schema=schema)
-        return operations.invoke(op)
+        pass
 
     @classmethod
     def batch_create_primary_key(
@@ -376,13 +368,7 @@ class CreatePrimaryKeyOp(AddConstraintOp):
             :meth:`.Operations.create_primary_key`
 
         """
-        op = cls(
-            constraint_name,
-            operations.impl.table_name,
-            columns,
-            schema=operations.impl.schema,
-        )
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("create_unique_constraint")
@@ -492,9 +478,7 @@ class CreateUniqueConstraintOp(AddConstraintOp):
          :class:`~sqlalchemy.sql.elements.quoted_name`.
 
         """
-
-        op = cls(constraint_name, table_name, columns, schema=schema, **kw)
-        return operations.invoke(op)
+        pass
 
     @classmethod
     def batch_create_unique_constraint(
@@ -515,9 +499,7 @@ class CreateUniqueConstraintOp(AddConstraintOp):
             :meth:`.Operations.create_unique_constraint`
 
         """
-        kw["schema"] = operations.impl.schema
-        op = cls(constraint_name, operations.impl.table_name, columns, **kw)
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("create_foreign_key")
@@ -672,23 +654,7 @@ class CreateForeignKeyOp(AddConstraintOp):
         :param referent_schema: Optional schema name of the destination table.
 
         """
-
-        op = cls(
-            constraint_name,
-            source_table,
-            referent_table,
-            local_cols,
-            remote_cols,
-            onupdate=onupdate,
-            ondelete=ondelete,
-            deferrable=deferrable,
-            source_schema=source_schema,
-            referent_schema=referent_schema,
-            initially=initially,
-            match=match,
-            **dialect_kw,
-        )
-        return operations.invoke(op)
+        pass
 
     @classmethod
     def batch_create_foreign_key(
@@ -728,22 +694,7 @@ class CreateForeignKeyOp(AddConstraintOp):
             :meth:`.Operations.create_foreign_key`
 
         """
-        op = cls(
-            constraint_name,
-            operations.impl.table_name,
-            referent_table,
-            local_cols,
-            remote_cols,
-            onupdate=onupdate,
-            ondelete=ondelete,
-            deferrable=deferrable,
-            source_schema=operations.impl.schema,
-            referent_schema=referent_schema,
-            initially=initially,
-            match=match,
-            **dialect_kw,
-        )
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("create_check_constraint")
@@ -851,8 +802,7 @@ class CreateCheckConstraintOp(AddConstraintOp):
          :class:`~sqlalchemy.sql.elements.quoted_name`.
 
         """
-        op = cls(constraint_name, table_name, condition, schema=schema, **kw)
-        return operations.invoke(op)
+        pass
 
     @classmethod
     def batch_create_check_constraint(
@@ -873,14 +823,7 @@ class CreateCheckConstraintOp(AddConstraintOp):
             :meth:`.Operations.create_check_constraint`
 
         """
-        op = cls(
-            constraint_name,
-            operations.impl.table_name,
-            condition,
-            schema=operations.impl.schema,
-            **kw,
-        )
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("create_index")
@@ -1027,15 +970,7 @@ class CreateIndexOp(MigrateOperation):
             :meth:`.Operations.create_index`
 
         """
-
-        op = cls(
-            index_name,
-            operations.impl.table_name,
-            columns,
-            schema=operations.impl.schema,
-            **kw,
-        )
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("drop_index")
@@ -1131,14 +1066,7 @@ class DropIndexOp(MigrateOperation):
          :ref:`dialect_toplevel` for detail on documented arguments.
 
         """
-        op = cls(
-            index_name,
-            table_name=table_name,
-            schema=schema,
-            if_exists=if_exists,
-            **kw,
-        )
-        return operations.invoke(op)
+        pass
 
     @classmethod
     def batch_drop_index(
@@ -1152,14 +1080,7 @@ class DropIndexOp(MigrateOperation):
             :meth:`.Operations.drop_index`
 
         """
-
-        op = cls(
-            index_name,
-            table_name=operations.impl.table_name,
-            schema=operations.impl.schema,
-            **kw,
-        )
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("create_table")
@@ -1560,14 +1481,7 @@ class CreateTableCommentOp(AlterTableOp):
          use.
 
         """
-
-        op = cls(
-            operations.impl.table_name,
-            comment,
-            existing_comment=existing_comment,
-            schema=operations.impl.schema,
-        )
-        return operations.invoke(op)
+        pass
 
     def reverse(self) -> Union[CreateTableCommentOp, DropTableCommentOp]:
         """Reverses the COMMENT ON operation against a table."""
@@ -1639,9 +1553,7 @@ class DropTableCommentOp(AlterTableOp):
             :paramref:`.Operations.alter_column.comment`
 
         """
-
-        op = cls(table_name, existing_comment=existing_comment, schema=schema)
-        return operations.invoke(op)
+        pass
 
     @classmethod
     def batch_drop_table_comment(
@@ -1658,13 +1570,7 @@ class DropTableCommentOp(AlterTableOp):
          registered on the specified table.
 
         """
-
-        op = cls(
-            operations.impl.table_name,
-            existing_comment=existing_comment,
-            schema=operations.impl.schema,
-        )
-        return operations.invoke(op)
+        pass
 
     def reverse(self) -> CreateTableCommentOp:
         """Reverses the COMMENT ON operation against a table."""
@@ -2020,25 +1926,7 @@ class AlterColumnOp(AlterTableOp):
 
 
         """
-        alt = cls(
-            operations.impl.table_name,
-            column_name,
-            schema=operations.impl.schema,
-            existing_type=existing_type,
-            existing_server_default=existing_server_default,
-            existing_nullable=existing_nullable,
-            existing_comment=existing_comment,
-            modify_name=new_column_name,
-            modify_type=type_,
-            modify_server_default=server_default,
-            modify_nullable=nullable,
-            modify_comment=comment,
-            insert_before=insert_before,
-            insert_after=insert_after,
-            **kw,
-        )
-
-        return operations.invoke(alt)
+        pass
 
 
 @Operations.register_operation("add_column")
@@ -2081,7 +1969,7 @@ class AddColumnOp(AlterTableOp):
 
     @classmethod
     def from_column(cls, col: Column[Any]) -> AddColumnOp:
-        return cls(col.table.name, col, schema=col.table.schema)
+        pass
 
     @classmethod
     def from_column_and_tablename(
@@ -2246,16 +2134,7 @@ class AddColumnOp(AlterTableOp):
          .. versionadded:: 1.18.4
 
         """
-
-        op = cls(
-            table_name,
-            column,
-            schema=schema,
-            if_not_exists=if_not_exists,
-            inline_references=inline_references,
-            inline_primary_key=inline_primary_key,
-        )
-        return operations.invoke(op)
+        pass
 
     @classmethod
     def batch_add_column(
@@ -2277,23 +2156,7 @@ class AddColumnOp(AlterTableOp):
             :meth:`.Operations.add_column`
 
         """
-
-        kw = {}
-        if insert_before:
-            kw["insert_before"] = insert_before
-        if insert_after:
-            kw["insert_after"] = insert_after
-
-        op = cls(
-            operations.impl.table_name,
-            column,
-            schema=operations.impl.schema,
-            if_not_exists=if_not_exists,
-            inline_references=inline_references,
-            inline_primary_key=inline_primary_key,
-            **kw,
-        )
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("drop_column")
@@ -2412,9 +2275,7 @@ class DropColumnOp(AlterTableOp):
          works if the column has exactly one FK constraint which refers to
          it, at the moment.
         """
-
-        op = cls(table_name, column_name, schema=schema, **kw)
-        return operations.invoke(op)
+        pass
 
     @classmethod
     def batch_drop_column(
@@ -2428,13 +2289,7 @@ class DropColumnOp(AlterTableOp):
             :meth:`.Operations.drop_column`
 
         """
-        op = cls(
-            operations.impl.table_name,
-            column_name,
-            schema=operations.impl.schema,
-            **kw,
-        )
-        return operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("bulk_insert")
@@ -2556,9 +2411,7 @@ class BulkInsertOp(MigrateOperation):
            parameter sets.
 
         """
-
-        op = cls(table, rows, multiinsert=multiinsert)
-        operations.invoke(op)
+        pass
 
 
 @Operations.register_operation("execute")
@@ -2681,9 +2534,7 @@ class ExecuteSQLOp(MigrateOperation):
             :meth:`.Operations.execute`
 
         """
-        return cls.execute(
-            operations, sqltext, execution_options=execution_options
-        )
+        pass
 
     def to_diff_tuple(self) -> Tuple[str, Union[Executable, str]]:
         return ("execute", self.sqltext)
@@ -2849,24 +2700,13 @@ class MigrationScript(MigrateOperation):
 
             :attr:`.MigrationScript.upgrade_ops_list`
         """
-        if len(self._upgrade_ops) > 1:
-            raise ValueError(
-                "This MigrationScript instance has a multiple-entry "
-                "list for UpgradeOps; please use the "
-                "upgrade_ops_list attribute."
-            )
-        elif not self._upgrade_ops:
-            return None
-        else:
-            return self._upgrade_ops[0]
+        pass
 
     @upgrade_ops.setter
     def upgrade_ops(
         self, upgrade_ops: Union[UpgradeOps, List[UpgradeOps]]
     ) -> None:
-        self._upgrade_ops = util.to_list(upgrade_ops)
-        for elem in self._upgrade_ops:
-            assert isinstance(elem, UpgradeOps)
+        pass
 
     @property
     def downgrade_ops(self) -> Optional[DowngradeOps]:
@@ -2876,24 +2716,13 @@ class MigrationScript(MigrateOperation):
 
             :attr:`.MigrationScript.downgrade_ops_list`
         """
-        if len(self._downgrade_ops) > 1:
-            raise ValueError(
-                "This MigrationScript instance has a multiple-entry "
-                "list for DowngradeOps; please use the "
-                "downgrade_ops_list attribute."
-            )
-        elif not self._downgrade_ops:
-            return None
-        else:
-            return self._downgrade_ops[0]
+        pass
 
     @downgrade_ops.setter
     def downgrade_ops(
         self, downgrade_ops: Union[DowngradeOps, List[DowngradeOps]]
     ) -> None:
-        self._downgrade_ops = util.to_list(downgrade_ops)
-        for elem in self._downgrade_ops:
-            assert isinstance(elem, DowngradeOps)
+        pass
 
     @property
     def upgrade_ops_list(self) -> List[UpgradeOps]:
@@ -2904,7 +2733,7 @@ class MigrationScript(MigrateOperation):
         multiple autogenerate passes.
 
         """
-        return self._upgrade_ops
+        pass
 
     @property
     def downgrade_ops_list(self) -> List[DowngradeOps]:
@@ -2915,4 +2744,4 @@ class MigrationScript(MigrateOperation):
         multiple autogenerate passes.
 
         """
-        return self._downgrade_ops
+        pass

@@ -91,41 +91,7 @@ def _get_identity_options_dict(
     identity: Union[Identity, schema.Sequence, None],
     dialect_kwargs: bool = False,
 ) -> Dict[str, Any]:
-    if identity is None:
-        return {}
-    elif identity_has_dialect_kwargs:
-        assert hasattr(identity, "_as_dict")
-        as_dict = identity._as_dict()
-        if dialect_kwargs:
-            assert isinstance(identity, DialectKWArgs)
-            as_dict.update(identity.dialect_kwargs)
-    else:
-        as_dict = {}
-        if isinstance(identity, schema.Identity):
-            # always=None means something different than always=False
-            as_dict["always"] = identity.always
-            if identity.on_null is not None:
-                as_dict["on_null"] = identity.on_null
-        # attributes common to Identity and Sequence
-        attrs = (
-            "start",
-            "increment",
-            "minvalue",
-            "maxvalue",
-            "nominvalue",
-            "nomaxvalue",
-            "cycle",
-            "cache",
-            "order",
-        )
-        as_dict.update(
-            {
-                key: getattr(identity, key, None)
-                for key in attrs
-                if getattr(identity, key, None) is not None
-            }
-        )
-    return as_dict
+    pass
 
 
 if sqla_2:
@@ -199,19 +165,11 @@ def _safe_commit_connection_transaction(
 def _safe_rollback_connection_transaction(
     connection: Connection,
 ) -> None:
-    transaction = connection.get_transaction()
-    if transaction:
-        transaction.rollback()
+    pass
 
 
 def _get_connection_in_transaction(connection: Optional[Connection]) -> bool:
-    try:
-        in_transaction = connection.in_transaction  # type: ignore
-    except AttributeError:
-        # catch for MockConnection
-        return False
-    else:
-        return in_transaction()
+    pass
 
 
 def _idx_table_bound_expressions(idx: Index) -> Iterable[ColumnElement[Any]]:
@@ -232,8 +190,7 @@ def _connectable_has_table(
 
 
 def _exec_on_inspector(inspector, statement, **params):
-    with inspector._operation_context() as conn:
-        return conn.execute(statement, params)
+    pass
 
 
 def _nullability_might_be_unset(metadata_column):
@@ -440,14 +397,14 @@ class _textual_index_element(sql.ColumnElement):
         table.append_column(self.fake_column)
 
     def get_children(self, **kw):
-        return [self.fake_column]
+        pass
 
 
 @compiles(_textual_index_element)
 def _render_textual_index_column(
     element: _textual_index_element, compiler: SQLCompiler, **kw
 ) -> str:
-    return compiler.process(element.text, **kw)
+    pass
 
 
 class _literal_bindparam(BindParameter):
@@ -458,53 +415,30 @@ class _literal_bindparam(BindParameter):
 def _render_literal_bindparam(
     element: _literal_bindparam, compiler: SQLCompiler, **kw
 ) -> str:
-    return compiler.render_literal_bindparam(element, **kw)
+    pass
 
 
 def _get_constraint_final_name(
     constraint: Union[Index, Constraint], dialect: Optional[Dialect]
 ) -> Optional[str]:
-    if constraint.name is None:
-        return None
-    assert dialect is not None
-    # for SQLAlchemy 1.4 we would like to have the option to expand
-    # the use of "deferred" names for constraints as well as to have
-    # some flexibility with "None" name and similar; make use of new
-    # SQLAlchemy API to return what would be the final compiled form of
-    # the name for this dialect.
-    return dialect.identifier_preparer.format_constraint(
-        constraint, _alembic_quote=False
-    )
+    pass
 
 
 def _constraint_is_named(
     constraint: Union[Constraint, Index], dialect: Optional[Dialect]
 ) -> bool:
-    if constraint.name is None:
-        return False
-    assert dialect is not None
-    name = dialect.identifier_preparer.format_constraint(
-        constraint, _alembic_quote=False
-    )
-    return name is not None
+    pass
 
 
 def is_expression_index(index: Index) -> bool:
-    for expr in index.expressions:
-        if is_expression(expr):
-            return True
-    return False
+    pass
 
 
 def is_expression(expr: Any) -> bool:
-    while isinstance(expr, UnaryExpression):
-        expr = expr.element
-    if not isinstance(expr, ColumnClause) or expr.is_literal:
-        return True
-    return False
+    pass
 
 
 def _inherit_schema_deprecated() -> bool:
     # at some point in 2.1 inherit_schema was replaced with a property
     # so that's preset at the class level, while before it wasn't.
-    return sqla_2_1 and hasattr(sqltypes.Enum, "inherit_schema")
+    pass
